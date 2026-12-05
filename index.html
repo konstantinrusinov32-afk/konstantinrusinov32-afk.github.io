@@ -518,8 +518,8 @@ function activateUlt() {
         showToast('КОВРОВЫЙ ЗАЛП! 10 гранат');
         const pRef = player;
         for (let k = 0; k < 10; k++) {
-            const tid = setTimeout(() => {
-                if (!gameRunning || paused || mode !== 'survival' || player !== pRef) return;
+            deferred(t => ultBombTimers.push(t), k * 55, () => {
+                if (!gameRunning || mode !== 'survival' || player !== pRef) return;
                 const tx = 35 + Math.random() * (canvas.width - 70);
                 const ty = 35 + Math.random() * (canvas.height - 70);
                 grenades.push({
@@ -528,8 +528,7 @@ function activateUlt() {
                     dmg: GRENADE_DMG * dmgMul(),
                     radius: WEAPONS.launcher.blastR
                 });
-            }, k * 55);
-            ultBombTimers.push(tid);
+            });
         }
     } else if (player.role === 'tesla') {
         playShieldUp();
@@ -683,6 +682,14 @@ let siegeState = { nextSurge: 0, surgeEnd: 0, nextCrate: 0, nextStrikeAt: AIRSTR
 let overdriveUntil = 0;
 const MINIGUN_COST = 5000, MINIGUN_MS = 5000;
 let minigunUntil = 0, minigunPrev = '', airstrikeTimers = [];
+// setTimeout that waits while the game is paused instead of silently dropping the callback.
+function deferred(register, delay, fn) {
+    const tick = () => {
+        if (paused) { register(setTimeout(tick, 100)); return; }
+        fn();
+    };
+    register(setTimeout(tick, delay));
+}
 function minigunActive() { return mode === 'siege' && minigunUntil > 0 && Date.now() < minigunUntil; }
 function endMinigun() {
     minigunUntil = 0;
@@ -714,12 +721,12 @@ function triggerAirstrike() {
     const baseY = Math.max(60, Math.min(canvas.height - 60, player.y + Math.sin(player.angle) * 180));
     const pRef = player;
     for (let k = 0; k < 3; k++) {
-        airstrikeTimers.push(setTimeout(() => {
-            if (!gameRunning || paused || mode !== 'siege' || player !== pRef) return;
+        deferred(t => airstrikeTimers.push(t), k * 160, () => {
+            if (!gameRunning || mode !== 'siege' || player !== pRef) return;
             const bx = Math.max(wallX() + 40, Math.min(canvas.width - 40, baseX + (k - 1) * 75 + (Math.random() - 0.5) * 30));
             const by = Math.max(45, Math.min(canvas.height - 45, baseY + (Math.random() - 0.5) * 90));
             explodeAt(bx, by, 120, 140, true);
-        }, k * 160));
+        });
     }
     updateUI();
 }
@@ -2040,7 +2047,7 @@ function showRoleScreen() {
     if (!roleAnimId) roleAnimId = requestAnimationFrame(roleAnim);
 }
 function selectRole(r) {
-    if (!ROLES[r]) return;   // the locked third card does nothing
+    if (!ROLES[r]) return;
     roleKey = r;
     if (r === 'rambo') ramboAnimEpoch = performance.now();
     try { localStorage.setItem('cs2d_role', roleKey); } catch (e) {}
@@ -3874,8 +3881,11 @@ tap(document.getElementById('fs-btn'), toggleFullscreen);
 document.addEventListener('fullscreenchange', resize);
 
 // ---- Keyboard / mouse (desktop) ----
+// Physical keys, so WASD & co. also work on the Russian layout
+const KEY_BY_CODE = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyE: 'e', KeyG: 'g', KeyQ: 'q', KeyF: 'f', KeyR: 'r', KeyP: 'p' };
+const keyOf = e => KEY_BY_CODE[e.code] || e.key.toLowerCase();
 window.addEventListener('keydown', e => {
-    const k = e.key.toLowerCase();
+    const k = keyOf(e);
     if (inMenu) {
         if (k === 'enter') {
             const introEl = document.getElementById('intro-screen');
@@ -3887,7 +3897,7 @@ window.addEventListener('keydown', e => {
     }
     keys[k] = true;
     if (k === 'escape') { showMenu(); return; }
-    if (k === 'p' || k === 'з') { togglePause(); return; }
+    if (k === 'p') { togglePause(); return; }
     if (paused) return;
     if (k === 'r') { if (!gameRunning) startGame(); else reload(); }
     if (k === 'e') { if (mode === 'siege') triggerAirstrike(); else repairWall(); }
@@ -3896,7 +3906,7 @@ window.addEventListener('keydown', e => {
     if (k === 'f') activateShield();
     if (k === ' ') { e.preventDefault(); activateUlt(); }
 });
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+window.addEventListener('keyup', e => { keys[keyOf(e)] = false; });
 canvas.addEventListener('mousemove', e => {
     mouseActive = true;
     const p = toCanvas(e);
