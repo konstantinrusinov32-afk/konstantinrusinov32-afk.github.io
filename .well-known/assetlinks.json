@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.konstantinrusinov32_afk.twa",
+        "sha256_cert_fingerprints": ["9A:0F:B6:D0:12:47:34:CE:B8:0E:B9:B7:05:DD:A5:AD:42:97:4C:A2:42:10:18:2E:4E:5C:C9:62:BB:9E:C5:C3"]
+      }
+    }]
