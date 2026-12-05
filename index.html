@@ -79,7 +79,10 @@
         align-items: center; justify-content: center; text-align: center; padding: 0.4em; box-sizing: border-box; }
     #menu h1 { margin: 0 0 0.3em; font-size: 1.9em; letter-spacing: 2px; }
     .lbl { font-size: 0.8em; opacity: 0.7; margin: 0.5em 0 0.25em; text-transform: uppercase; letter-spacing: 1px; }
-    .opts { display: flex; gap: 0.5em; justify-content: center; }
+    .opts { display: flex; gap: 0.5em; justify-content: center; flex-wrap: wrap; }
+    .opt-soon { padding: 0.3em 1.1em; border-radius: 10px; background: rgba(255,255,255,0.05); border: 2px dashed rgba(255,255,255,0.22);
+        font-weight: bold; opacity: 0.5; pointer-events: none; cursor: default; user-select: none; -webkit-user-select: none; line-height: 1.15; }
+    .opt-soon small { display: block; font-size: 0.7em; font-weight: normal; opacity: 0.85; }
     .opt { padding: 0.55em 1.1em; border-radius: 10px; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.3); font-weight: bold; }
     .opt.sel { background: rgba(0,200,0,0.35); border-color: #0f0; }
     #mode-desc { font-size: 0.8em; opacity: 0.8; margin-top: 0.4em; max-width: 34em; min-height: 3.2em; }
@@ -290,6 +293,7 @@
             <div class="opt" data-mode="waves">Временная осада</div>
             <div class="opt" data-mode="siege">Осада</div>
             <div class="opt" data-mode="survival">Выживание</div>
+            <div class="opt-soon" aria-disabled="true">Мультиплеер<small>Скоро...</small></div>
         </div>
         <div id="mode-desc"></div>
         <div class="lbl">Сложность</div>
