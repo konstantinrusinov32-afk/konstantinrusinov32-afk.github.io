@@ -2335,7 +2335,7 @@ const mpNet = {
     peer: null, isHost: true, isGuest: false, myId: 0, code: '',
     conns: [], hostConn: null, roster: [],
     sfxQ: [], musEv: null, lastTx: 0, lastInTx: 0, pendingUlt: false, pendingRel: false,
-    ping: 0, pingTimer: null
+    ping: 0, pingTimer: null, seq: 0, pendingIn: []
 };
 function mpPingCol(ms) { return ms < 70 ? '#4ade80' : ms < 140 ? '#fbbf24' : '#f87171'; }
 function mpSetStat(txt) { const el = document.getElementById('mp-net-stat'); if (el) el.textContent = txt || ''; }
@@ -2350,7 +2350,7 @@ function mpFade(fn) {
 }
 function mpNetClose() {
     if (mpNet.pingTimer) { clearInterval(mpNet.pingTimer); mpNet.pingTimer = null; }
-    mpNet.ping = 0;
+    mpNet.ping = 0; mpNet.seq = 0; mpNet.pendingIn = [];
     for (const c of mpNet.conns) { try { c.close(); } catch (e) {} }
     if (mpNet.hostConn) { try { mpNet.hostConn.close(); } catch (e) {} }
     if (mpNet.peer) { try { mpNet.peer.destroy(); } catch (e) {} }
@@ -2431,6 +2431,7 @@ function mpHostOpen(retries) {
                 if (pl) {
                     pl.inp.dx = msg.dx || 0; pl.inp.dy = msg.dy || 0; pl.inp.mul = msg.mul || 1;
                     pl.inp.ang = msg.ang || 0; pl.inp.fire = !!msg.fire;
+                    if (msg.seq) pl.ack = msg.seq;
                     if (msg.ult) pl.inp.ult = true;
                     if (msg.rel) pl.inp.rel = true;
                 }
@@ -4878,7 +4879,7 @@ function startMazeGuest(msg) {
     mz.players = (msg.roster || []).map((r, i) => mzMakePlayer(r, i, mz.RW, mz.RH));
     mz.p = mz.players.find(pl => pl.id === mpNet.myId) || mz.players[0];
     if (mz.p) mzLoadout = { role: mz.p.role, weapon: mz.p.weapon };
-    mpNet.lastInTx = 0; mpNet.pendingUlt = false; mpNet.pendingRel = false;
+    mpNet.lastInTx = 0; mpNet.pendingUlt = false; mpNet.pendingRel = false; mpNet.seq = 0; mpNet.pendingIn = [];
     playShieldUp();
     mzStartMusic('calm');
     mzInitHud();
@@ -4982,7 +4983,8 @@ function mzSendState() {
             ammo: pl.ammo, rel: R1(pl.reloadT), st: R1(pl.sticky), rec: R1(pl.recoil || 0),
             wk: R1(pl.walk || 0), sp: R1(pl.spawnT), fl: pl.flash > now ? 1 : 0,
             uOn: pl.ultUntil > now ? Math.ceil(pl.ultUntil - now) : 0,
-            uCd: pl.ultCdUntil > now ? Math.ceil(pl.ultCdUntil - now) : 0
+            uCd: pl.ultCdUntil > now ? Math.ceil(pl.ultCdUntil - now) : 0,
+            ack: pl.ack || 0
         })),
         en: m.en.map(e => ({
             ty: e.type, x: R1(e.x), y: R1(e.y), r: e.r, hp: Math.ceil(e.hp), max: Math.ceil(e.max),
@@ -5012,17 +5014,46 @@ function mzSendState() {
 }
 function mzApplyState(s) {
     const m = mz, now = Date.now();
+    // Apply room locks & portal state first so local reconciliation uses current collision walls
+    if (s.lk) m.rooms.forEach((r, i) => { r.locked = !!s.lk[i]; });
+    if (s.vr) m.rooms.forEach((r, i) => { r.visited = !!s.vr[i]; });
+    if (s.vt) m.tunnels.forEach((t, i) => { t.visited = !!s.vt[i]; });
+    m.portal = s.pt;
+    m.portalEnter = s.pe >= 0 ? { t: s.pe } : null;
     for (const sp of (s.ps || [])) {
         const pl = m.players.find(q => q.id === sp.id);
         if (!pl) continue;
-        pl.tx = sp.x; pl.ty = sp.y;
-        if (Math.hypot(pl.x - sp.x, pl.y - sp.y) > 90) { pl.x = sp.x; pl.y = sp.y; }
-        pl.ang = sp.ang; pl.hp = sp.hp; pl.dead = !!sp.dead; pl.inv = sp.inv;
+        const isMe = pl.id === mpNet.myId;
+        pl.hp = sp.hp; pl.dead = !!sp.dead; pl.inv = sp.inv;
         pl.ammo = sp.ammo; pl.reloadT = sp.rel; pl.sticky = sp.st; pl.recoil = sp.rec;
-        pl.walk = sp.wk; pl.spawnT = sp.sp; pl.flash = sp.fl ? now + 60 : 0;
+        pl.spawnT = sp.sp; pl.flash = sp.fl ? now + 60 : 0;
         pl.ultUntil = sp.uOn > 0 ? now + sp.uOn : 0;
         pl.ultCdUntil = sp.uCd > 0 ? now + sp.uCd : 0;
-        if (pl.id === mpNet.myId) { ultUntil = pl.ultUntil; ultCdUntil = pl.ultCdUntil; }
+        if (isMe) {
+            ultUntil = pl.ultUntil; ultCdUntil = pl.ultCdUntil;
+            if (sp.ack) mpNet.pendingIn = mpNet.pendingIn.filter(st => st.seq > sp.ack);
+            const sim = { x: sp.x, y: sp.y };
+            if (!pl.dead && !m.portalEnter) {
+                for (const st of mpNet.pendingIn) {
+                    sim.x += st.dx * 2.8 * st.mul * st.dt;
+                    sim.y += st.dy * 2.8 * st.mul * st.dt;
+                    mzPush(sim, pl.r);
+                }
+            } else {
+                mpNet.pendingIn = [];
+            }
+            const err = Math.hypot(sim.x - pl.x, sim.y - pl.y);
+            if (m.portalEnter || pl.dead || err > 110) {
+                pl.x = sim.x; pl.y = sim.y;
+            } else if (err > 3) {
+                pl.x += (sim.x - pl.x) * 0.25;
+                pl.y += (sim.y - pl.y) * 0.25;
+            }
+        } else {
+            pl.tx = sp.x; pl.ty = sp.y;
+            if (Math.hypot(pl.x - sp.x, pl.y - sp.y) > 90) { pl.x = sp.x; pl.y = sp.y; }
+            pl.ang = sp.ang; pl.walk = sp.wk;
+        }
     }
     m.en = (s.en || []).map(e => ({
         type: e.ty, x: e.x, y: e.y, r: e.r, hp: e.hp, max: e.max, ang: e.ang,
@@ -5037,11 +5068,6 @@ function mzApplyState(s) {
     m.grensVis = (s.gr || []).map(g => ({ x: g[0], y: g[1], t: g[2] }));
     m.fx = (s.fx || []).map(f => ({ x: f[0], y: f[1], r: f[2], t: f[3], max: f[4], col: f[5] }));
     m.arcs = (s.ar || []).map(a => ({ pts: a.pts.map(q => ({ x: q[0], y: q[1] })), t: a.t }));
-    m.portal = s.pt;
-    m.portalEnter = s.pe >= 0 ? { t: s.pe } : null;
-    if (s.lk) m.rooms.forEach((r, i) => { r.locked = !!s.lk[i]; });
-    if (s.vr) m.rooms.forEach((r, i) => { r.visited = !!s.vr[i]; });
-    if (s.vt) m.tunnels.forEach((t, i) => { t.visited = !!s.vt[i]; });
     const me = m.p;
     if (me) {
         const inR = m.rooms.find(r => me.x >= r.bx && me.x <= r.bx + r.bw && me.y >= r.by && me.y <= r.by + r.bh);
@@ -5064,16 +5090,33 @@ function mzApplyState(s) {
 function mzGuestTick(dt, ts) {
     const m = mz, p = m.p;
     if (!p) return;
-    // Smooth interpolation toward latest host positions
+    // Smooth interpolation for OTHER players only
     for (const pl of m.players) {
-        if (pl.tx != null) { pl.x += (pl.tx - pl.x) * Math.min(1, 0.36 * dt); pl.y += (pl.ty - pl.y) * Math.min(1, 0.36 * dt); }
+        if (pl.id !== mpNet.myId && pl.tx != null) {
+            pl.x += (pl.tx - pl.x) * Math.min(1, 0.36 * dt);
+            pl.y += (pl.ty - pl.y) * Math.min(1, 0.36 * dt);
+        }
     }
     const inp = mzReadLocalInput(p);
+    const canMove = !p.dead && !(p.spawnT > 18) && !m.portalEnter && !mzPaused;
+    if (canMove) {
+        p.x += inp.dx * 2.8 * inp.mul * dt;
+        p.y += inp.dy * 2.8 * inp.mul * dt;
+        mzPush(p, p.r);
+        p.ang = inp.ang;
+        if (inp.dx || inp.dy) p.walk = (p.walk || 0) + 0.3 * inp.mul * dt;
+        const inR = m.rooms.find(r => p.x >= r.bx && p.x <= r.bx + r.bw && p.y >= r.by && p.y <= r.by + r.bh);
+        if (inR) m.cur = inR;
+        mpNet.seq++;
+        mpNet.pendingIn.push({ seq: mpNet.seq, dx: inp.dx, dy: inp.dy, mul: inp.mul, dt });
+        if (mpNet.pendingIn.length > 90) mpNet.pendingIn.shift();
+    }
     if (ts - mpNet.lastInTx >= 48 && mpNet.hostConn && mpNet.hostConn.open) {
         mpNet.lastInTx = ts;
         try {
             mpNet.hostConn.send({
-                t: 'in', dx: Math.round(inp.dx * 100) / 100, dy: Math.round(inp.dy * 100) / 100,
+                t: 'in', seq: mpNet.seq,
+                dx: Math.round(inp.dx * 100) / 100, dy: Math.round(inp.dy * 100) / 100,
                 mul: Math.round(inp.mul * 100) / 100, ang: Math.round(inp.ang * 100) / 100,
                 fire: inp.fire, ult: mpNet.pendingUlt, rel: mpNet.pendingRel
             });
