@@ -331,7 +331,7 @@
             <div class="opt" data-mode="waves">Временная осада</div>
             <div class="opt" data-mode="siege">Осада</div>
         </div>
-        <div id="game-version">V1.0.0</div>
+        <div id="game-version">V1.0.1</div>
     </div>
     <div id="role-menu">
         <div class="opt" id="back-modes" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; Режимы</div>
@@ -1817,21 +1817,21 @@ function gunBase() {
 }
 
 const WEAPONS = {
-    sniper:   { name: 'Sniper',       damage: 110, fireRate: 900,  bulletSpeed: 28, spread: 0.008, pierce: 1, ammo: 8,    maxAmmo: 8,    reload: 1800, color: '#8ef', gunLen: 38 },
-    rifle:    { name: 'Rifle',        damage: 14,  fireRate: 100,  bulletSpeed: 20, spread: 0.1,   ammo: 30,   maxAmmo: 30,   reload: 1200, color: '#ff0', gunLen: 32 },
-    shotgun:  { name: 'Shotgun',      damage: 12,  fireRate: 800,  bulletSpeed: 12, spread: 0.3,   pellets: 7, pierce: 1, ammo: 8, maxAmmo: 8, reload: 1300, color: '#f00', gunLen: 28 },
-    // Bomber: marksman rifle (80 + 30 shards = 110 on one target, +shards on neighbours), no pierce
-    frag:     { name: 'Frag Sniper',  damage: 80,  fireRate: 900,  bulletSpeed: 28, spread: 0.008, ammo: 8,    maxAmmo: 8,    reload: 1800, color: '#fb5', frag: true, gunLen: 40 },
-    // Bomber: shell explodes on the first enemy touched; radius 65 (TU-2 has 75); 70 at the center -> 35 at the edge
-    launcher: { name: 'Launcher',     damage: 70,  fireRate: 1100, bulletSpeed: 12, spread: 0.02,  ammo: 6,    maxAmmo: 6,    reload: 2200, color: '#fa0', blastR: 65, gunLen: 30 },
-    // Bomber: sticky grenade (see STICKY): no ammo, own fuse/cooldown
-    sticky:   { name: 'Grenade',      damage: 220, fireRate: 0,    bulletSpeed: 0,  spread: 0,     ammo: 1,    maxAmmo: 1,    reload: 0,    color: '#4a4', gunLen: 12 },
-    // Siege-only, bought for 5000 for 5 seconds: ~490 dps, pierces 1 enemy, no reload
-    minigun:  { name: 'Minigun',      damage: 22,  fireRate: 45,   bulletSpeed: 24, spread: 0.14,  pierce: 1, ammo: 9999, maxAmmo: 9999, reload: 0, color: '#f90', gunLen: 36 },
-    // Tesla: chain-lightning arc, cryo slow blaster, high-energy piercing plasma rail
-    arc:      { name: 'Tesla Arc',    damage: 44,  fireRate: 620,  bulletSpeed: 0,  spread: 0.04,  ammo: 10,   maxAmmo: 10,   reload: 1700, color: '#38bdf8', arc: true, gunLen: 34 },
-    cryo:     { name: 'Cryo Blaster', damage: 15,  fireRate: 155,  bulletSpeed: 21, spread: 0.05,  ammo: 24,   maxAmmo: 24,   reload: 1300, color: '#7dd3fc', cryo: true, gunLen: 30 },
-    plasma:   { name: 'Plasma Rail',  damage: 100, fireRate: 880,  bulletSpeed: 26, spread: 0.01,  pierce: 1, ammo: 7, maxAmmo: 7, reload: 1800, color: '#22d3ee', gunLen: 40 }
+    sniper:   { name: 'Sniper',       damage: 113.3, fireRate: 900,  bulletSpeed: 28, spread: 0.008, pierce: 1, ammo: 8,    maxAmmo: 8,    reload: 1800, color: '#8ef', gunLen: 38 },
+    rifle:    { name: 'Rifle',        damage: 14.4,  fireRate: 100,  bulletSpeed: 20, spread: 0.1,   ammo: 30,   maxAmmo: 30,   reload: 1200, color: '#ff0', gunLen: 32 },
+    shotgun:  { name: 'Shotgun',      damage: 12.4,  fireRate: 800,  bulletSpeed: 12, spread: 0.3,   pellets: 7, pierce: 1, ammo: 8, maxAmmo: 8, reload: 1300, color: '#f00', gunLen: 28 },
+    // Bomber: marksman rifle (+3% DPM), no pierce
+    frag:     { name: 'Frag Sniper',  damage: 82.4,  fireRate: 900,  bulletSpeed: 28, spread: 0.008, ammo: 8,    maxAmmo: 8,    reload: 1800, color: '#fb5', frag: true, gunLen: 40 },
+    // Bomber: shell explodes on the first enemy touched (+3% DPM)
+    launcher: { name: 'Launcher',     damage: 72.1,  fireRate: 1100, bulletSpeed: 12, spread: 0.02,  ammo: 6,    maxAmmo: 6,    reload: 2200, color: '#fa0', blastR: 65, gunLen: 30 },
+    // Bomber: sticky grenade (+3% DPM): no ammo, own fuse/cooldown
+    sticky:   { name: 'Grenade',      damage: 226.6, fireRate: 0,    bulletSpeed: 0,  spread: 0,     ammo: 1,    maxAmmo: 1,    reload: 0,    color: '#4a4', gunLen: 12 },
+    // Siege-only, bought for 5000 for 5 seconds (+3% DPM)
+    minigun:  { name: 'Minigun',      damage: 22.7,  fireRate: 45,   bulletSpeed: 24, spread: 0.14,  pierce: 1, ammo: 9999, maxAmmo: 9999, reload: 0, color: '#f90', gunLen: 36 },
+    // Tesla: chain-lightning arc, cryo slow blaster, high-energy piercing plasma rail (+3% DPM)
+    arc:      { name: 'Tesla Arc',    damage: 45.3,  fireRate: 620,  bulletSpeed: 0,  spread: 0.04,  ammo: 10,   maxAmmo: 10,   reload: 1700, color: '#38bdf8', arc: true, gunLen: 34 },
+    cryo:     { name: 'Cryo Blaster', damage: 15.5,  fireRate: 155,  bulletSpeed: 21, spread: 0.05,  ammo: 24,   maxAmmo: 24,   reload: 1300, color: '#7dd3fc', cryo: true, gunLen: 30 },
+    plasma:   { name: 'Plasma Rail',  damage: 103,   fireRate: 880,  bulletSpeed: 26, spread: 0.01,  pierce: 1, ammo: 7, maxAmmo: 7, reload: 1800, color: '#22d3ee', gunLen: 40 }
 };
 
 // wallDmg: damage to one barricade segment per hit
@@ -4969,7 +4969,7 @@ function mzMakePlayer(info, idx, rw, rh) {
     const rKey = ROLES[info.role] ? info.role : 'rambo';
     return {
         id: info.id, name: info.name || ('Player ' + (idx + 1)), role: rKey, weapon: wKey,
-        x: rw / 2 + o[0], y: rh / 2 + o[1], vx: 0, vy: 0, r: 15, hp: 100, dead: false,
+        x: rw / 2 + o[0], y: rh / 2 + o[1], vx: 0, vy: 0, r: 15, hp: 200, maxHp: 200, dead: false,
         inv: 0, cd: 0, ang: 0, ammo: WEAPONS[wKey].maxAmmo, reloadT: 0, sticky: 0,
         recoil: 0, walk: 0, flash: 0, spawnT: 46, spawnMax: 46, spawnedFx: false,
         ultUntil: 0, ultCdUntil: 0, salvo: null, tpulse: 0, gren: null,
@@ -5159,7 +5159,7 @@ function mzSendState() {
             ty: e.type, x: R1(e.x), y: R1(e.y), r: e.r, hp: Math.ceil(e.hp), max: Math.ceil(e.max),
             ang: Math.round((e.ang || 0) * 100) / 100, cd: Math.ceil(e.cd || 0),
             bu: e.burst || 0, sp: R1(e.spawnT || 0), spm: e.spawnMax || 40, pp: R1(e.popT || 0),
-            sl: R1(e.slow || 0), wi: R1(e.wind || 0), dw: R1(e.dashWind || 0), da: Math.round((e.dashA || 0) * 100) / 100
+            sl: R1(e.slow || 0), wi: R1(e.wind || 0), dw: R1(e.dashWind || 0), da: Math.round((e.dashA || 0) * 100) / 100, ba: e.bAtk || 'fan', bw: R1(e.beamWind || 0), bt: R1(e.beamT || 0), bAng: Math.round((e.beamA || 0) * 100) / 100
         })),
         pb: m.pb.map(b => [R1(b.x), R1(b.y), R1(b.vx), R1(b.vy), b.col || '#fd4', b.blast ? 7 : b.dmg >= 80 ? 4 : 3]),
         eb: m.eb.map(b => [R1(b.x), R1(b.y), R1(b.vx), R1(b.vy), b.kind, b.col || '']),
@@ -5227,7 +5227,7 @@ function mzApplyState(s) {
     m.en = (s.en || []).map(e => ({
         type: e.ty, x: e.x, y: e.y, r: e.r, hp: e.hp, max: e.max, ang: e.ang,
         cd: e.cd, burst: e.bu, spawnT: e.sp, spawnMax: e.spm, popT: e.pp,
-        slow: e.sl, wind: e.wi, dashWind: e.dw, dashA: e.da
+        slow: e.sl, wind: e.wi, dashWind: e.dw, dashA: e.da, bAtk: e.ba || 'fan', beamWind: e.bw || 0, beamT: e.bt || 0, beamA: e.bAng || 0
     }));
     m.pb = (s.pb || []).map(b => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], col: b[4], dmg: b[5] === 4 ? 80 : 10, blast: b[5] === 7 ? 1 : 0 }));
     m.eb = (s.eb || []).map(b => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], kind: b[4], col: b[5] }));
@@ -5305,13 +5305,112 @@ function mzSyncModel(pl) {
     mzP.x = p.x; mzP.y = p.y; mzP.angle = p.ang; mzP.radius = p.r; mzP.role = p.role || mzLoadout.role; mzP.weapon = p.weapon || mzLoadout.weapon;
     mzP.recoil = p.recoil || 0; mzP.walkPhase = p.walk || 0; mzP.flashUntil = p.flash || 0;
 }
-function mzDrawEnemy(e) {   // brute = juggernaut, boss = titan (models from the other modes); ranged cyborgs are new
-    const map = { brute: 'tank', boss: 'giant' };
-    const saved = player; player = mzP;   // the shared models read the global "player" (position to face, role, weapon)
-    try {
-        if (map[e.type]) drawCyborgEnemy({ type: map[e.type], x: e.x, y: e.y, size: e.r * (e.type === 'boss' ? 1.2 : 1.15) });
-        else mzDrawRanged(e);
-    } finally { player = saved; }
+function mzDrawBoss(e) {
+    const r = e.r, now = Date.now();
+    const ph = e.hp > e.max * 2 / 3 ? 1 : e.hp > e.max / 3 ? 2 : 3;
+    const acc = ph === 1 ? '#c77dff' : ph === 2 ? '#ff5fa2' : '#ff4a3d';
+    const a = e.beamT > 0 || e.beamWind > 0 ? (e.beamA || e.ang || 0) : (e.ang || Math.atan2(mzP.y - e.y, mzP.x - e.x));
+    const atk = e.bAtk || 'fan';
+    const pulse = 0.65 + 0.35 * Math.sin(now / (ph === 3 ? 110 : 200));
+
+    ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(a); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath(); ctx.ellipse(-3, 5, r * 1.18, r * 1.08, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Rotating energy halo behind mech
+    ctx.save(); ctx.rotate(now * (ph === 3 ? 0.003 : 0.0016));
+    ctx.strokeStyle = acc; ctx.globalAlpha = 0.28 + 0.2 * pulse; ctx.lineWidth = 2.5;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.16, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+
+    // Rear thruster vents
+    ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#090d14'; ctx.lineWidth = 2;
+    ctx.fillRect(-r * 1.06, -r * 0.56, r * 0.34, r * 0.36); ctx.strokeRect(-r * 1.06, -r * 0.56, r * 0.34, r * 0.36);
+    ctx.fillRect(-r * 1.06, r * 0.2, r * 0.34, r * 0.36); ctx.strokeRect(-r * 1.06, r * 0.2, r * 0.34, r * 0.36);
+    ctx.fillStyle = acc; ctx.globalAlpha = 0.55 + 0.35 * pulse;
+    ctx.fillRect(-r * 1.14, -r * 0.48, r * 0.12, r * 0.2);
+    ctx.fillRect(-r * 1.14, r * 0.28, r * 0.12, r * 0.2);
+    ctx.globalAlpha = 1;
+
+    // Armored shoulder pauldrons
+    ctx.fillStyle = '#252f42'; ctx.strokeStyle = '#090d14'; ctx.lineWidth = 2.4;
+    rrect(ctx, -r * 0.65, -r * 1.08, r * 1.18, r * 0.48, 7); ctx.fill(); ctx.stroke();
+    rrect(ctx, -r * 0.65, r * 0.6, r * 1.18, r * 0.48, 7); ctx.fill(); ctx.stroke();
+    // Shoulder reactor strips
+    ctx.fillStyle = acc;
+    ctx.fillRect(-r * 0.42, -r * 0.96, r * 0.68, r * 0.14);
+    ctx.fillRect(-r * 0.42, r * 0.82, r * 0.68, r * 0.14);
+
+    // Dynamic right-side weapon mount (switches visually per random attack!)
+    ctx.save(); ctx.translate(r * 0.28, r * 0.72);
+    ctx.strokeStyle = '#090d14'; ctx.lineWidth = 2;
+    if (atk === 'sniper') {
+        // Long rail-sniper barrel
+        ctx.fillStyle = '#1e293b'; rrect(ctx, -6, -6, r * 1.55, 12, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff3b5c'; ctx.fillRect(r * 0.15, -2, r * 1.25, 4);
+        ctx.fillStyle = '#fda4af'; ctx.fillRect(r * 1.38, -3.5, 6, 7);
+    } else if (atk === 'burst') {
+        // Twin rotary autocannon barrels
+        ctx.fillStyle = '#27303f';
+        ctx.fillRect(0, -8, r * 1.12, 6); ctx.strokeRect(0, -8, r * 1.12, 6);
+        ctx.fillRect(0, 2, r * 1.12, 6); ctx.strokeRect(0, 2, r * 1.12, 6);
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(r * 0.2, -9, 10, 18); ctx.strokeRect(r * 0.2, -9, 10, 18);
+    } else if (atk === 'beam') {
+        // Overclocked mega-beam emitter
+        ctx.fillStyle = '#311a2e'; rrect(ctx, -4, -10, r * 1.1, 20, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff2a55'; ctx.beginPath(); ctx.arc(r * 0.95, 0, 7 + pulse * 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(r * 0.95, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+        // Triple plasma scatter cannon
+        ctx.fillStyle = '#1f2937'; rrect(ctx, -4, -9, r * 0.98, 18, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = acc;
+        [-5, 0, 5].forEach(oy => { ctx.beginPath(); ctx.arc(r * 0.88, oy, 2.8, 0, Math.PI * 2); ctx.fill(); });
+    }
+    ctx.restore();
+
+    // Left stabilizing shield claw
+    ctx.fillStyle = '#1f2937'; ctx.strokeStyle = '#090d14'; ctx.lineWidth = 2;
+    rrect(ctx, r * 0.2, -r * 0.88, r * 0.72, r * 0.28, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = acc; ctx.fillRect(r * 0.78, -r * 0.84, 5, r * 0.2);
+
+    // Main octagonal heavy chassis
+    ctx.fillStyle = '#18202c'; ctx.strokeStyle = '#090d14'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+        const ang = i * Math.PI / 4 + Math.PI / 8;
+        const px = Math.cos(ang) * r * 0.88, py = Math.sin(ang) * r * 0.88;
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Inner chest plate & glowing reactor core
+    ctx.fillStyle = '#2d3748';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = acc; ctx.globalAlpha = 0.7 + 0.3 * pulse;
+    ctx.beginPath(); ctx.arc(-r * 0.14, 0, r * 0.24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.arc(-r * 0.14, 0, r * 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Armored head & glowing visor slit
+    ctx.fillStyle = '#3b475c'; ctx.strokeStyle = '#090d14'; ctx.lineWidth = 2;
+    rrect(ctx, r * 0.02, -r * 0.34, r * 0.54, r * 0.68, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = acc;
+    ctx.fillRect(r * 0.34, -r * 0.24, r * 0.14, r * 0.48);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(r * 0.38, -r * 0.1, r * 0.06, r * 0.2);
+    ctx.restore();
+}
+function mzDrawEnemy(e) {   // brute = juggernaut; boss = custom Cyber-Overlord mech; ranged cyborgs
+    if (e.type === 'boss') { mzDrawBoss(e); return; }
+    if (e.type === 'brute') {
+        const saved = player; player = mzP;
+        try { drawCyborgEnemy({ type: 'tank', x: e.x, y: e.y, size: e.r * 1.15 }); } finally { player = saved; }
+        return;
+    }
+    mzDrawRanged(e);
 }
 function mzDrawRanged(e) {
     const r = e.r * 1.1, a = Math.atan2(mzP.y - e.y, mzP.x - e.x), now = Date.now();
@@ -5360,23 +5459,34 @@ function mzBlast(x, y, r, dCenter, dEdge, col) {
     }
     mz.fx.push({ x, y, r, t: 14, max: 14, col: col || '#fa0' });
 }
-function mzArc(ang, W, pl) {   // Tesla Arc: instant lightning at the enemy nearest to the aim line, then jumps to close enemies
+function mzArc(ang, W, pl) {   // Tesla Arc: instant lightning (blocked by walls/obstacles), then jumps to visible close enemies
     const m = mz, p = pl || m.p; let best = null, bd = 1e9;
+    const mu = mzMuzzle(W.gunLen + 2, p);
     for (const e of m.en) {
         if (e.spawnT > 0) continue;
         const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
         let da = Math.atan2(dy, dx) - ang; da = Math.atan2(Math.sin(da), Math.cos(da));
-        if (d < 440 && Math.abs(da) < 0.3 + e.r / Math.max(d, 1) && d < bd) { best = e; bd = d; }
+        if (d < 440 && Math.abs(da) < 0.3 + e.r / Math.max(d, 1) && d < bd && mzHasLOS(p.x, p.y, e.x, e.y)) { best = e; bd = d; }
     }
-    const mu = mzMuzzle(W.gunLen + 2, p);
-    if (!best) { m.arcs.push({ pts: buildArcPts(mu.x, mu.y, mu.x + Math.cos(ang) * 220, mu.y + Math.sin(ang) * 220), t: 10 }); return; }
+    if (!best) {
+        let md = 220;
+        for (let step = 8; step <= 220; step += 8) {
+            if (mzBlocked(mu.x + Math.cos(ang) * step, mu.y + Math.sin(ang) * step)) { md = step; break; }
+        }
+        m.arcs.push({ pts: buildArcPts(mu.x, mu.y, mu.x + Math.cos(ang) * md, mu.y + Math.sin(ang) * md), t: 10 });
+        return;
+    }
     const hit = [best]; let cur = best, dmg = W.damage;
     m.arcs.push({ pts: buildArcPts(mu.x, mu.y, best.x, best.y), t: 10 });
     createParticles(best.x, best.y, '#38bdf8', 6);
     mzDamage(best, dmg);
     for (let j = 0; j < 3; j++) {
         let nx = null, nd = 130;
-        for (const e of m.en) { if (e.spawnT > 0 || hit.includes(e)) continue; const d = Math.hypot(e.x - cur.x, e.y - cur.y); if (d < nd) { nx = e; nd = d; } }
+        for (const e of m.en) {
+            if (e.spawnT > 0 || hit.includes(e)) continue;
+            const d = Math.hypot(e.x - cur.x, e.y - cur.y);
+            if (d < nd && mzHasLOS(cur.x, cur.y, e.x, e.y)) { nx = e; nd = d; }
+        }
         if (!nx) break;
         dmg *= 0.75; mzDamage(nx, dmg); hit.push(nx);
         m.arcs.push({ pts: buildArcPts(cur.x, cur.y, nx.x, nx.y), t: 10 });
@@ -5411,7 +5521,7 @@ function mzGrenade(dt) {
         if (g.t < 30) { g.t += dt; const k = Math.min(1, g.t / 30); g.x = g.sx + (g.tx - g.sx) * k; g.y = g.sy + (g.ty - g.sy) * k;
             if (g.t >= 30) g.stuck = m.en.find(e => !(e.spawnT > 0) && Math.hypot(e.x - g.x, e.y - g.y) < e.r + 14) || null; }
         else if (g.stuck) { if (g.stuck.hp > 0) { g.x = g.stuck.x; g.y = g.stuck.y; } }
-        if (g.t >= 30) { g.fuse -= dt; if (g.fuse <= 0) { mzBlast(g.x, g.y, 120, 220, 110, '#6c6'); playExplosion(); mzSfxPush('exp'); p.sticky = 5000 / MZ_MS; p.gren = null; } }
+        if (g.t >= 30) { g.fuse -= dt; if (g.fuse <= 0) { mzBlast(g.x, g.y, 120, 226.6, 113.3, '#6c6'); playExplosion(); mzSfxPush('exp'); p.sticky = 5000 / MZ_MS; p.gren = null; } }
     }
 }
 function mzMuzzle(len, pl) {
@@ -5581,12 +5691,10 @@ function mzFree(x, y, r) {
 function mzHasLOS(x1, y1, x2, y2) {
     const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy);
     if (d < 16) return true;
-    const steps = Math.min(28, Math.max(4, Math.ceil(d / 18)));
+    const steps = Math.min(36, Math.max(4, Math.ceil(d / 14)));
     for (let i = 1; i < steps; i++) {
         const k = i / steps, px = x1 + dx * k, py = y1 + dy * k;
-        for (const o of mz.obst) {
-            if (px >= o.x - 3 && px <= o.x + o.w + 3 && py >= o.y - 3 && py <= o.y + o.h + 3) return false;
-        }
+        if (mzBlocked(px, py)) return false;
     }
     return true;
 }
@@ -5631,7 +5739,7 @@ function mzAdd(type, x, y, depth) {
 function mzSpawnWave(room) {
     const m = mz, ox = room.bx, oy = room.by, w = MZ.wall + 50, d = room.depth;
     const pool = ['brute', 'shooter']; if (d >= 2) pool.push('gunner'); if (d >= 3) pool.push('mortar');
-    const n = 4 + Math.floor(Math.random() * 7);   // random size of each wave: 4..10
+    const n = Math.max(3, Math.round((4 + Math.floor(Math.random() * 7)) * 0.8));   // -20% enemies per wave
     for (let i = 0; i < n; i++) {
         let x, y, tries = 0;
         do { x = ox + w + Math.random() * (room.bw - 2 * w); y = oy + w + Math.random() * (room.bh - 2 * w); tries++; }
@@ -5643,7 +5751,7 @@ function mzSpawnRoom(room) {
     const m = mz, ox = room.bx, oy = room.by;
     room.enemies = true;
     if (room.type === 'boss') {
-        m.en.push({ type: 'boss', x: ox + room.bw / 2, y: oy + room.bh / 2, r: 34, hp: 2600, max: 2600, sp: 0.7, cd: 90, wind: 0, dashT: 0, dashWind: 0, dashCd: 300, sumCd: 480, zoneCd: 200, ang: 0, spawnT: 55, spawnMax: 55, popT: 14 });
+        m.en.push({ type: 'boss', x: ox + room.bw / 2, y: oy + room.bh / 2, r: 34, hp: 3120, max: 3120, sp: 0.75, cd: 85, wind: 0, bAtk: 'fan', bBurst: 0, bBt: 0, beamWind: 0, beamT: 0, beamA: 0, beamCd: 240, dashT: 0, dashWind: 0, dashCd: 300, sumCd: 480, zoneCd: 200, ang: 0, spawnT: 55, spawnMax: 55, popT: 14 });
         room.wavesLeft = 0;
     } else {
         room.wavesLeft = 1 + Math.floor(Math.random() * 3);   // 2..4 hidden waves in total: the first spawns now, 1..3 more follow
@@ -5792,9 +5900,9 @@ function mzUpdate(dt) {
             c.bob = (c.bob || 0) + dt * 0.08;
             if (c.medkit) {
                 for (const pl of m.players) {
-                    if (!pl.dead && pl.hp < 100 && Math.hypot(pl.x - c.x, pl.y - c.y) < pl.r + 22) {
+                    if (!pl.dead && pl.hp < 200 && Math.hypot(pl.x - c.x, pl.y - c.y) < pl.r + 22) {
                         c.medkit = false;
-                        pl.hp = Math.min(100, pl.hp + 35);
+                        pl.hp = Math.min(200, pl.hp + 50);
                         m.fx.push({ x: c.x, y: c.y, r: 34, t: 16, max: 16, col: '#4ade80' });
                         createParticles(c.x, c.y, '#4ade80', 12);
                         playRepair();
@@ -5824,15 +5932,67 @@ function mzUpdate(dt) {
         if (e.type === 'boss') {
             const ph = e.hp > e.max * 2 / 3 ? 1 : e.hp > e.max / 3 ? 2 : 3;
             e.ang = a;
-            if (e.dashT > 0) { e.dashT -= dt; e.x += Math.cos(e.dashA) * 7 * dt; e.y += Math.sin(e.dashA) * 7 * dt; }
+            if (e.beamT > 0) {
+                // Active Phase-3 attacking laser beam
+                e.beamT -= dt;
+                const bdx = Math.cos(e.beamA), bdy = Math.sin(e.beamA);
+                let bLen = 820;
+                for (let d = 24; d < 820; d += 12) { if (mzBlocked(e.x + bdx * d, e.y + bdy * d)) { bLen = d; break; } }
+                for (const pl of m.players) {
+                    if (pl.dead) continue;
+                    const rx = pl.x - e.x, ry = pl.y - e.y, proj = rx * bdx + ry * bdy;
+                    if (proj > 0 && proj < bLen) {
+                        const perp = Math.abs(rx * (-bdy) + ry * bdx);
+                        if (perp < pl.r + 14) mzHurt(16, pl);
+                    }
+                }
+            } else if (e.beamWind > 0) {
+                // Telegraphing laser beam: track slowly at first, lock in final 14 ticks so player can dodge
+                e.beamWind -= dt;
+                if (e.beamWind > 14) {
+                    let diff = Math.atan2(Math.sin(a - e.beamA), Math.cos(a - e.beamA));
+                    e.beamA += Math.max(-0.045 * dt, Math.min(0.045 * dt, diff));
+                }
+                if (e.beamWind <= 0) {
+                    e.beamT = 36;
+                    playSurge(); mzSfxPush('surge');
+                }
+            } else if (e.dashT > 0) { e.dashT -= dt; e.x += Math.cos(e.dashA) * 7 * dt; e.y += Math.sin(e.dashA) * 7 * dt; }
             else if (e.dashWind > 0) { e.dashWind -= dt; if (e.dashWind <= 0) e.dashT = 30; }
             else {
-                mv = dist > 140 ? (ph === 3 ? 1.2 : 0.7) : 0;
-                if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0) {
-                    const la = mzLeadAngle(e.x, e.y, 4.2, 0.65, 65, tp);
-                    const fan = (c) => { for (let i = -3; i <= 3; i++) mzShoot(e.x, e.y, la + c + i * 0.15, 4.2, 12, 'boss', ph === 1 ? '#c77dff' : ph === 2 ? '#ff5fa2' : '#ff4a3d'); };
-                    fan(0); if (ph === 3) fan(0.075);
-                } } else if ((e.cd -= dt) <= 0) { e.wind = 25; e.cd = ph === 1 ? 100 : ph === 2 ? 85 : 70; }
+                mv = dist > 140 ? (ph === 3 ? 1.2 : 0.75) : 0;
+                // Ongoing 3-shot rifle burst
+                if (e.bBurst > 0 && (e.bBt -= dt) <= 0) {
+                    const la = mzLeadAngle(e.x, e.y, 7.2, 0.6, 55, tp);
+                    mzShoot(e.x + Math.cos(la) * e.r * 1.1, e.y + Math.sin(la) * e.r * 1.1, la + (Math.random() - 0.5) * 0.08, 7.2, 11, 'bossBurst', '#fbbf24');
+                    e.bBurst--; e.bBt = 8;
+                }
+                if (e.wind > 0) {
+                    e.wind -= dt;
+                    if (e.wind <= 0) {
+                        if (e.bAtk === 'sniper') {
+                            const la = mzLeadAngle(e.x, e.y, 11.5, 0.75, 45, tp);
+                            mzShoot(e.x + Math.cos(la) * e.r * 1.25, e.y + Math.sin(la) * e.r * 1.25, la, 11.5, 24, 'bossSniper', '#ff3b5c');
+                        } else if (e.bAtk === 'burst') {
+                            e.bBurst = 3; e.bBt = 0;
+                        } else {
+                            const la = mzLeadAngle(e.x, e.y, 4.2, 0.65, 65, tp);
+                            const fan = (c) => { for (let i = -3; i <= 3; i++) mzShoot(e.x, e.y, la + c + i * 0.15, 4.2, 12, 'boss', ph === 1 ? '#c77dff' : ph === 2 ? '#ff5fa2' : '#ff4a3d'); };
+                            fan(0); if (ph === 3) fan(0.075);
+                        }
+                    }
+                } else if (e.bBurst <= 0 && (e.cd -= dt) <= 0) {
+                    // Pick a completely random weapon attack each time!
+                    if (ph === 3 && (e.beamCd = (e.beamCd || 0) - 70) <= 0 && Math.random() < 0.28) {
+                        e.bAtk = 'beam'; e.beamA = a; e.beamWind = 46; e.beamCd = 260; e.cd = 95;
+                    } else {
+                        const pool = ['fan', 'sniper', 'burst'];
+                        e.bAtk = pool[Math.floor(Math.random() * pool.length)];
+                        e.wind = e.bAtk === 'sniper' ? 32 : e.bAtk === 'burst' ? 16 : 25;
+                        e.cd = ph === 1 ? 95 : ph === 2 ? 80 : 68;
+                    }
+                }
+                if (ph === 3 && e.beamCd > 0) e.beamCd -= dt;
                 if (ph >= 2 && (e.dashCd -= dt) <= 0) { e.dashWind = 40; e.dashA = mzLeadAngle(e.x, e.y, 7, 0.65, 50, tp); e.dashCd = 300; }
                 if (ph >= 2 && (e.sumCd -= dt) <= 0) {
                     e.sumCd = 480;
@@ -5953,13 +6113,13 @@ function mzUpdate(dt) {
     // player bullets (damage, pierce, explosions and slow depend on the weapon)
     m.pb = m.pb.filter(b => {
         b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-        if (b.life <= 0 || mzBlocked(b.x, b.y)) { if (b.blast) mzBlast(b.x, b.y, b.blast, 70, 35); return false; }
+        if (b.life <= 0 || mzBlocked(b.x, b.y)) { if (b.blast) mzBlast(b.x, b.y, b.blast, 72.1, 36.1); return false; }
         for (const e of m.en) {
             if (e.spawnT > 0 || b.hit.includes(e) || Math.hypot(e.x - b.x, e.y - b.y) >= e.r + 3) continue;
             mzDamage(e, b.dmg);
             if (b.cryo) e.slow = 90;
-            if (b.frag) mzBlast(b.x, b.y, 60, 30, 30, '#fb5');
-            if (b.blast) { mzBlast(b.x, b.y, b.blast, 70, 35); return false; }
+            if (b.frag) mzBlast(b.x, b.y, 60, 30.9, 30.9, '#fb5');
+            if (b.blast) { mzBlast(b.x, b.y, b.blast, 72.1, 36.1); return false; }
             if (b.pierce > 0) { b.pierce--; b.hit.push(e); continue; }
             return false;
         }
@@ -6517,7 +6677,35 @@ function mzDraw() {
         if (e.spawnT > 0) { mzDrawEnemySpawn(e); continue; }
         if (e.type === 'boss') {
             if (e.dashWind > 0) { ctx.strokeStyle = 'rgba(255,60,60,0.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(e.dashA) * 400, e.y + Math.sin(e.dashA) * 400); ctx.stroke(); }
-            if (e.wind > 0) { ctx.strokeStyle = 'rgba(255,200,60,0.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8 + e.wind / 3, 0, 7); ctx.stroke(); }
+            if (e.wind > 0) {
+                if (e.bAtk === 'sniper') {
+                    // Red targeting laser sight for boss sniper shot
+                    ctx.save(); ctx.strokeStyle = 'rgba(255,59,92,' + (0.35 + 0.55 * (1 - e.wind / 32)) + ')'; ctx.lineWidth = 2;
+                    ctx.setLineDash([10, 6]);
+                    ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(e.ang || 0) * 620, e.y + Math.sin(e.ang || 0) * 620); ctx.stroke();
+                    ctx.setLineDash([]); ctx.restore();
+                }
+                ctx.strokeStyle = e.bAtk === 'sniper' ? 'rgba(255,59,92,0.9)' : e.bAtk === 'burst' ? 'rgba(251,191,36,0.9)' : 'rgba(255,200,60,0.9)';
+                ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8 + e.wind / 3, 0, 7); ctx.stroke();
+            }
+            if (e.beamWind > 0 || e.beamT > 0) {
+                const ba = e.beamA || 0, bdx = Math.cos(ba), bdy = Math.sin(ba);
+                let bLen = 820;
+                for (let d = 24; d < 820; d += 12) { if (mzBlocked(e.x + bdx * d, e.y + bdy * d)) { bLen = d; break; } }
+                const bx2 = e.x + bdx * bLen, by2 = e.y + bdy * bLen;
+                ctx.save(); ctx.lineCap = 'round';
+                if (e.beamWind > 0) {
+                    const k = 1 - e.beamWind / 46;
+                    ctx.strokeStyle = 'rgba(255,42,85,' + (0.3 + 0.6 * k) + ')'; ctx.lineWidth = 2 + k * 4;
+                    ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(bx2, by2); ctx.stroke(); ctx.setLineDash([]);
+                } else {
+                    const fl = 0.8 + 0.2 * Math.sin(nowM * 0.08);
+                    ctx.strokeStyle = 'rgba(255,42,85,0.35)'; ctx.lineWidth = 30 * fl; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(bx2, by2); ctx.stroke();
+                    ctx.strokeStyle = 'rgba(255,95,125,0.85)'; ctx.lineWidth = 14 * fl; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(bx2, by2); ctx.stroke();
+                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5 * fl; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(bx2, by2); ctx.stroke();
+                }
+                ctx.restore();
+            }
         }
         if (e.popT > 0) {
             const pm = e.type === 'boss' ? 14 : 10, pk = 1 - e.popT / pm;
@@ -6547,6 +6735,13 @@ function mzDraw() {
             ctx.strokeStyle = 'rgba(25,211,211,0.35)'; ctx.lineWidth = 8; line(-14, 6); ctx.strokeStyle = '#aff'; ctx.lineWidth = 3; line(-10, 6);
         } else if (b.kind === 'gunner') {
             ctx.strokeStyle = 'rgba(255,160,30,0.4)'; ctx.lineWidth = 6; line(-9, 3); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.5; line(-7, 3);
+        } else if (b.kind === 'bossSniper') {
+            ctx.strokeStyle = 'rgba(255,59,92,0.45)'; ctx.lineWidth = 9; line(-28, 8);
+            ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 4; line(-22, 8);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; line(-14, 8);
+        } else if (b.kind === 'bossBurst') {
+            ctx.strokeStyle = 'rgba(251,191,36,0.42)'; ctx.lineWidth = 7; line(-14, 4);
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.8; line(-10, 4);
         } else if (b.kind === 'boss') {
             ctx.strokeStyle = b.col; ctx.globalAlpha = 0.35; ctx.lineWidth = 9; line(-16, 0); ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, 7); ctx.fillStyle = b.col; ctx.fill(); ctx.globalAlpha = 1;
             ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 7); ctx.fillStyle = b.col; ctx.fill(); ctx.beginPath(); ctx.arc(b.x, b.y, 2.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
@@ -6619,7 +6814,7 @@ function mzDraw() {
             ctx.fillText(pl.name, pl.x, pl.y - pl.r - 12);
             if (pl.id !== mpNet.myId) {
                 ctx.fillStyle = '#000'; ctx.fillRect(pl.x - 16, pl.y - pl.r - 9, 32, 4);
-                ctx.fillStyle = '#3c5'; ctx.fillRect(pl.x - 16, pl.y - pl.r - 9, 32 * Math.max(0, pl.hp / 100), 4);
+                ctx.fillStyle = '#3c5'; ctx.fillRect(pl.x - 16, pl.y - pl.r - 9, 32 * Math.max(0, pl.hp / 200), 4);
             }
             ctx.restore();
         }
@@ -6640,7 +6835,7 @@ function mzDraw() {
     ctx.restore();
 
     // HUD
-    ctx.fillStyle = '#000'; ctx.fillRect(10, 10, 160, 14); ctx.fillStyle = '#3c5'; ctx.fillRect(10, 10, 160 * p.hp / 100, 14);
+    ctx.fillStyle = '#000'; ctx.fillRect(10, 10, 160, 14); ctx.fillStyle = '#3c5'; ctx.fillRect(10, 10, 160 * Math.max(0, p.hp) / 200, 14);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('HP ' + Math.ceil(p.hp), 14, 22);
     { const W = WEAPONS[mzLoadout.weapon]; ctx.fillText(W.name + '  ' + (W.fireRate ? (p.reloadT > 0 ? 'перезарядка...' : p.ammo + '/' + W.maxAmmo) : (p.gren ? 'взрыв...' : p.sticky > 0 ? Math.ceil(p.sticky * MZ_MS / 1000) + ' с' : 'готова')), 10, 42); }
     {
