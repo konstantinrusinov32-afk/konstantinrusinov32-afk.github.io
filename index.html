@@ -526,7 +526,7 @@ let walls = [];        // walls[line][segment] = hp. line 0 = outer (right, hit 
 let wallMax = 100;     // max hp of one segment
 function lineCount() { return isSiege() ? 2 : 1; }
 function lineX(l) {
-    return canvas.width * (l === 0 ? 0.48 : 0.30);
+    return CW * (l === 0 ? 0.48 : 0.30);
 }
 function wallX() { return lineX(lineCount() - 1); }   // innermost line (player side)
 function isSiege() { return mode === 'siege' || mode === 'waves'; }
@@ -614,8 +614,8 @@ function activateUlt() {
         for (let k = 0; k < 10; k++) {
             deferred(t => ultBombTimers.push(t), k * 55, () => {
                 if (!gameRunning || mode !== 'survival' || player !== pRef) return;
-                const tx = 35 + Math.random() * (canvas.width - 70);
-                const ty = 35 + Math.random() * (canvas.height - 70);
+                const tx = 35 + Math.random() * (CW - 70);
+                const ty = 35 + Math.random() * (CH - 70);
                 grenades.push({
                     sx: player.x, sy: player.y, tx, ty, x: player.x, y: player.y, t: 0,
                     flight: 24 + Math.floor(Math.random() * 10),
@@ -804,21 +804,21 @@ function spawnSiegeCrate(forcedType) {
     const type = forcedType || (Math.random() < 0.6 ? 'crate_repair' : 'crate_overdrive');
     const maxX = Math.max(50, wallX() - WALL_W - 24);
     const x = 35 + Math.random() * (maxX - 35);
-    const y = 40 + Math.random() * (canvas.height - 80);
+    const y = 40 + Math.random() * (CH - 80);
     pickups.push({ x, y, heal: 0, type, born: Date.now() });
 }
 
 function triggerAirstrike() {
     if (!gameRunning || mode !== 'siege' || !player || siegeState.strikes <= 0) return;
     siegeState.strikes--;
-    const baseX = Math.max(wallX() + 70, Math.min(canvas.width - 60, player.x + Math.cos(player.angle) * 260));
-    const baseY = Math.max(60, Math.min(canvas.height - 60, player.y + Math.sin(player.angle) * 180));
+    const baseX = Math.max(wallX() + 70, Math.min(CW - 60, player.x + Math.cos(player.angle) * 260));
+    const baseY = Math.max(60, Math.min(CH - 60, player.y + Math.sin(player.angle) * 180));
     const pRef = player;
     for (let k = 0; k < 3; k++) {
         deferred(t => airstrikeTimers.push(t), k * 160, () => {
             if (!gameRunning || mode !== 'siege' || player !== pRef) return;
-            const bx = Math.max(wallX() + 40, Math.min(canvas.width - 40, baseX + (k - 1) * 75 + (Math.random() - 0.5) * 30));
-            const by = Math.max(45, Math.min(canvas.height - 45, baseY + (Math.random() - 0.5) * 90));
+            const bx = Math.max(wallX() + 40, Math.min(CW - 40, baseX + (k - 1) * 75 + (Math.random() - 0.5) * 30));
+            const by = Math.max(45, Math.min(CH - 45, baseY + (Math.random() - 0.5) * 90));
             explodeAt(bx, by, 120, 140, true);
         });
     }
@@ -919,8 +919,8 @@ function rollDrop(x, y) {
     else if (r < DROP_BIG.chance + DROP_SMALL.chance + GRENADE_CHANCE + POWER_CHANCE) type = 'power';
     else if (r < DROP_BIG.chance + DROP_SMALL.chance + GRENADE_CHANCE + POWER_CHANCE + SHIELD_CHANCE) type = 'shield';
     else return;
-    x = Math.max(DROP_R, Math.min(canvas.width - DROP_R, x));
-    y = Math.max(DROP_R, Math.min(canvas.height - DROP_R, y));
+    x = Math.max(DROP_R, Math.min(CW - DROP_R, x));
+    y = Math.max(DROP_R, Math.min(CH - DROP_R, y));
     pickups.push({ x, y, heal, type, born: Date.now() });
 }
 
@@ -930,8 +930,8 @@ function throwGrenade() {
     grenadeCount--;
     const a = player.angle;
     const sx = player.x, sy = player.y;
-    const tx = Math.max(10, Math.min(canvas.width - 10, sx + Math.cos(a) * GRENADE_RANGE));
-    const ty = Math.max(10, Math.min(canvas.height - 10, sy + Math.sin(a) * GRENADE_RANGE));
+    const tx = Math.max(10, Math.min(CW - 10, sx + Math.cos(a) * GRENADE_RANGE));
+    const ty = Math.max(10, Math.min(CH - 10, sy + Math.sin(a) * GRENADE_RANGE));
     grenades.push({ sx, sy, tx, ty, x: sx, y: sy, t: 0 });
     updateUI();
 }
@@ -1098,8 +1098,8 @@ function fragHit(b, e) {
 function throwSticky() {
     if (bGrenades.length > 0 || stickyCd > 0) return;   // one live grenade; 5 s after its blast before the next throw
     const a = player.angle, gb = gunBase();
-    const tx = Math.max(10, Math.min(canvas.width - 10, gb.x + Math.cos(a) * STICKY.range));
-    const ty = Math.max(10, Math.min(canvas.height - 10, gb.y + Math.sin(a) * STICKY.range));
+    const tx = Math.max(10, Math.min(CW - 10, gb.x + Math.cos(a) * STICKY.range));
+    const ty = Math.max(10, Math.min(CH - 10, gb.y + Math.sin(a) * STICKY.range));
     bGrenades.push({ sx: gb.x, sy: gb.y, tx, ty, x: gb.x, y: gb.y, t: 0, flying: true, stuck: null, fuse: STICKY.fuse });
     player.recoil = 2;
     playShot('sticky');
@@ -1254,7 +1254,7 @@ function updatePickups() {
                 const wasDead = walls[w.line][w.idx] <= 0;
                 walls[w.line][w.idx] = Math.min(wallMax, walls[w.line][w.idx] + wallMax * 0.35);
                 if (wasDead) pushOutOfWall(w.line, w.idx);
-                createParticles(lineX(w.line), (w.idx + 0.5) * canvas.height / SEG_N, '#5f5', 18);
+                createParticles(lineX(w.line), (w.idx + 0.5) * CH / SEG_N, '#5f5', 18);
                 showToast('Баррикада +35%');
             } else {
                 player.hp = Math.min(player.maxHp, player.hp + 20);
@@ -1356,7 +1356,7 @@ const TURRET_RANGE = 380, TURRET_RATE = 178, TURRET_DMG = 5.13;
 const TU2_RATE = 2000, TU2_DMG = 28, TU2_RADIUS = 75, TU2_FLIGHT = 24;
 let turrets = [];   // { slot, lastShot, angle, hp, maxHp }
 function turretX() { return (lineX(0) + lineX(1)) / 2; }   // between the two barricade lines
-function turretY(slot) { return (slot + 0.5) * canvas.height / SEG_N; }
+function turretY(slot) { return (slot + 0.5) * CH / SEG_N; }
 
 function buyItem(name) {
     if (!gameRunning || !isSiege()) return;
@@ -1376,7 +1376,7 @@ function buyItem(name) {
             walls[w.line][w.idx] = Math.min(wallMax, walls[w.line][w.idx] + wallMax * 0.35);
             if (wasDead) pushOutOfWall(w.line, w.idx);
             playRepair();
-            createParticles(lineX(w.line), (w.idx + 0.5) * canvas.height / SEG_N, '#5f5', 18);
+            createParticles(lineX(w.line), (w.idx + 0.5) * CH / SEG_N, '#5f5', 18);
             showToast('Баррикада +35%');
         } else if (name === 'siege_airstrike') {
             if (siegeState.strikes >= AIRSTRIKE_MAX) { showToast('Максимум авиаударов (2)'); return; }
@@ -1654,7 +1654,7 @@ const STEEL_DEFS = [
 ];
 let steelCache = { W: 0, H: 0, polys: [], segs: [], img: null };
 function steelData() {
-    const W = canvas.width, H = canvas.height;
+    const W = CW, H = CH;
     if (steelCache.W === W && steelCache.H === H) return steelCache;
     const polys = [], segs = [];
     STEEL_DEFS.forEach(d => {
@@ -1730,8 +1730,9 @@ function steelMoveEnemy(e, angle, dt) {
 }
 function buildSteelImage(d) {
     const c = document.createElement('canvas');
-    c.width = d.W; c.height = d.H;
+    c.width = Math.round(d.W * RENDER_SCALE); c.height = Math.round(d.H * RENDER_SCALE);
     const g = c.getContext('2d');
+    g.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
     g.lineCap = 'round'; g.lineJoin = 'round';
     const stroke = (ox, oy) => d.polys.forEach(pl => {
         g.beginPath();
@@ -1762,12 +1763,12 @@ function buildSteelImage(d) {
 function drawSteelWalls() {
     const d = steelData();
     if (!d.img) d.img = buildSteelImage(d);
-    ctx.drawImage(d.img, 0, 0);
+    ctx.drawImage(d.img, 0, 0, d.W, d.H);
 }
 // ---- end steel walls ----
 
 function pushOutOfWall(l, idx) {
-    const wx = lineX(l), hw = WALL_W / 2, segH = canvas.height / SEG_N;
+    const wx = lineX(l), hw = WALL_W / 2, segH = CH / SEG_N;
     const top = idx * segH, bottom = top + segH;
     const fix = o => {
         const r = o.radius || o.size;
@@ -1798,7 +1799,7 @@ function repairWall() {
     const wasDead = walls[w.line][w.idx] <= 0;
     walls[w.line][w.idx] = Math.min(wallMax, walls[w.line][w.idx] + wallMax * REPAIR_AMOUNT);
     if (wasDead) pushOutOfWall(w.line, w.idx);
-    createParticles(lineX(w.line), (w.idx + 0.5) * canvas.height / SEG_N, '#5f5', 15);
+    createParticles(lineX(w.line), (w.idx + 0.5) * CH / SEG_N, '#5f5', 15);
     updateUI();
 }
 
@@ -1845,14 +1846,23 @@ let introTransitioning = false;
 let introReadyTimer = null;
 let lastPortraitState = null;
 let appBooted = false;
+let CW = 800, CH = 450, RENDER_SCALE = 1, grassCanvas = null;
 function resize() {
-    // Game field adapts to the screen aspect ratio (e.g. 20:9 phones)
+    // Game field adapts to the screen aspect ratio (e.g. 20:9 phones) with crisp HiDPI backing store
     const H = 450;
     const W = Math.max(500, Math.min(1100, Math.round(H * window.innerWidth / window.innerHeight)));
-    if (canvas.width !== W || canvas.height !== H) {
-        const oldW = canvas.width;
-        canvas.width = W; canvas.height = H;
-        if (gameRunning && player && oldW > 0) {
+    const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    const dpr = window.devicePixelRatio || 1;
+    const scale = Math.min(2.5, Math.max(1, Math.round(s * dpr * 4) / 4));
+    const physW = Math.round(W * scale), physH = Math.round(H * scale);
+    const logicalChanged = (CW !== W || CH !== H);
+    if (logicalChanged || RENDER_SCALE !== scale || canvas.width !== physW || canvas.height !== physH) {
+        const oldW = CW;
+        CW = W; CH = H; RENDER_SCALE = scale;
+        canvas.width = physW; canvas.height = physH;
+        grassCanvas = null;
+        if (typeof steelCache !== 'undefined') steelCache.W = 0;
+        if (logicalChanged && gameRunning && player && oldW > 0) {
             const rx = W / oldW;
             player.x = Math.max(player.radius, Math.min(W - player.radius, player.x * rx));
             enemies.forEach(e => { e.x *= rx; });
@@ -1862,7 +1872,7 @@ function resize() {
             blasts.forEach(b => { b.x *= rx; });
         }
     }
-    const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
     canvas.style.width = (W * s) + 'px';
     canvas.style.height = (H * s) + 'px';
     container.style.fontSize = Math.max(11, 16 * s * 1.1) + 'px';
@@ -1903,7 +1913,8 @@ function initMenuBgEntities() {
 }
 function drawMenuBg(ts) {
     if (!inMenu || gameRunning || mz) { menuBgId = 0; menuBgLast = 0; return; }
-    const W = canvas.width, H = canvas.height;
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    const W = CW, H = CH;
     const dt = menuBgLast ? Math.min(0.05, (ts - menuBgLast) / 1000) : 0.016;
     menuBgLast = ts;
     const t = ts * 0.001;
@@ -2749,8 +2760,8 @@ function init() {
     lastFrame = 0;
     const d = curDiff();
     player = {
-        x: isSiege() ? wallX() / 2 : canvas.width / 2,
-        y: (isSiege() && canvas.width < 800) ? canvas.height * 0.78 : canvas.height / 2,   // narrow screens: start below the shop buttons
+        x: isSiege() ? wallX() / 2 : CW / 2,
+        y: (isSiege() && CW < 800) ? CH * 0.78 : CH / 2,   // narrow screens: start below the shop buttons
         radius: 15, hp: d.hp, maxHp: d.hp, speed: 5 * curRole().speedMul, role: roleKey,
         weapon: defWeapon(), lastShot: 0, angle: 0, reloading: false,
         recoil: 0, flashUntil: 0, walkPhase: 0
@@ -2762,7 +2773,7 @@ function init() {
     ultUntil = 0; ultCdUntil = 0; ultLastPulse = 0; ultPulseAge = 999;
     ultBombTimers.forEach(t => clearTimeout(t)); ultBombTimers = [];
     airstrikeTimers.forEach(t => clearTimeout(t)); airstrikeTimers = [];
-    mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false };
+    mouse = { x: CW / 2, y: CH / 2, down: false };
     moveStick.id = null; aimStick.id = null;
     score = 0;
     // 2-line siege/waves: +25% wall strength, then -35% for each of the two lines
@@ -2815,14 +2826,14 @@ function spawnEnemy(forcedType, hpMul, spdMul) {
     let x, y;
     if (isSiege()) {
         // strictly from the right edge
-        x = canvas.width + c.size;
-        y = c.size + Math.random() * (canvas.height - c.size * 2);
+        x = CW + c.size;
+        y = c.size + Math.random() * (CH - c.size * 2);
     } else {
         const side = Math.floor(Math.random() * 4);
-        if (side === 0) { x = 0; y = Math.random() * canvas.height; }
-        else if (side === 1) { x = canvas.width; y = Math.random() * canvas.height; }
-        else if (side === 2) { x = Math.random() * canvas.width; y = 0; }
-        else { x = Math.random() * canvas.width; y = canvas.height; }
+        if (side === 0) { x = 0; y = Math.random() * CH; }
+        else if (side === 1) { x = CW; y = Math.random() * CH; }
+        else if (side === 2) { x = Math.random() * CW; y = 0; }
+        else { x = Math.random() * CW; y = CH; }
     }
     enemies.push({
         x, y, hp: c.hp * hpMul, maxHp: c.hp * hpMul, speed: c.speed * curDiff().speed * spdMul,
@@ -3494,7 +3505,7 @@ function stickVector(s) {
 
 // Returns code (line * SEG_N + segment) of a living wall segment that overlaps the circle, or -1
 function blockingSegment(x, y, r, onlyLine) {
-    const segH = canvas.height / SEG_N, hw = WALL_W / 2;
+    const segH = CH / SEG_N, hw = WALL_W / 2;
     const lStart = onlyLine !== undefined ? onlyLine : 0;
     const lEnd = onlyLine !== undefined ? onlyLine + 1 : lineCount();
     for (let l = lStart; l < lEnd; l++) {
@@ -3539,8 +3550,8 @@ function update(dt) {
     if (Math.hypot(dx, dy) > 0.05) player.walkPhase += 0.25 * speedMul * dt;
     if (player.recoil > 0) player.recoil = Math.max(0, player.recoil - 0.55 * dt);
 
-    player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
-    player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+    player.x = Math.max(player.radius, Math.min(CW - player.radius, player.x));
+    player.y = Math.max(player.radius, Math.min(CH - player.radius, player.y));
     if (mode === 'survival') {
         const sr = steelResolve(player.x, player.y, player.radius);
         player.x = sr.x; player.y = sr.y;
@@ -3588,7 +3599,7 @@ function update(dt) {
     for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
         b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-        if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height || b.life <= 0) {
+        if (b.x < 0 || b.x > CW || b.y < 0 || b.y > CH || b.life <= 0) {
             bullets.splice(i, 1);
             if (b.blastR && b.life <= 0) rocketBoom(b.x, b.y, b.blastR, b.damage);
             continue;
@@ -3657,7 +3668,7 @@ function update(dt) {
                     createParticles(lineX(l), e.y, '#a62', 6);
                     if (walls[l][seg] <= 0) {
                         walls[l][seg] = 0;
-                        createParticles(lineX(l), (seg + 0.5) * canvas.height / SEG_N, '#a62', 25);
+                        createParticles(lineX(l), (seg + 0.5) * CH / SEG_N, '#a62', 25);
                     }
                 }
             } else if (hitTurret) {
@@ -3751,11 +3762,12 @@ function drawStick(s, color) {
 }
 
 // ---- Grass background (drawn once into an offscreen canvas, then blitted every frame) ----
-let grassCanvas = null;
 function buildGrass(W, H) {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = Math.round(W * RENDER_SCALE); c.height = Math.round(H * RENDER_SCALE);
+    c._lw = W; c._lh = H; c._rs = RENDER_SCALE;
     const g = c.getContext('2d');
+    g.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     g.fillStyle = '#356a2a';
@@ -3836,10 +3848,10 @@ function drawBrickSegment(x, y, w, h, pct, l, i) {
 }
 
 function drawWalls() {
-    const segH = canvas.height / SEG_N;
+    const segH = CH / SEG_N;
     // zone divider (player side)
     ctx.fillStyle = 'rgba(255,255,255,0.04)';
-    ctx.fillRect(0, 0, wallX() - WALL_W / 2, canvas.height);
+    ctx.fillRect(0, 0, wallX() - WALL_W / 2, CH);
     for (let l = 0; l < lineCount(); l++) {
         const wx = lineX(l);
         for (let i = 0; i < SEG_N; i++) {
@@ -4131,7 +4143,7 @@ function drawSniperLaser() {
     const sx = gb.x + dx * (40 - kick);
     const sy = gb.y + dy * (40 - kick);
 
-    let bestDist = Math.hypot(canvas.width, canvas.height);
+    let bestDist = Math.hypot(CW, CH);
     let hitEnemy = false;
     for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
@@ -4449,9 +4461,10 @@ function drawRamboPlayer() {
 }
 
 function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!grassCanvas || grassCanvas.width !== canvas.width || grassCanvas.height !== canvas.height) buildGrass(canvas.width, canvas.height);
-    ctx.drawImage(grassCanvas, 0, 0);
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    ctx.clearRect(0, 0, CW, CH);
+    if (!grassCanvas || grassCanvas._lw !== CW || grassCanvas._lh !== CH || grassCanvas._rs !== RENDER_SCALE) buildGrass(CW, CH);
+    ctx.drawImage(grassCanvas, 0, 0, CW, CH);
 
     if (isSiege()) drawWalls();
     if (mode === 'survival') drawSteelWalls();
@@ -4513,10 +4526,10 @@ function draw() {
             ctx.textAlign = 'center';
             ctx.fillStyle = 'rgba(255,255,255,0.85)';
             ctx.font = 'bold 36px sans-serif';
-            ctx.fillText(text, canvas.width * 0.62, canvas.height * 0.3);
+            ctx.fillText(text, CW * 0.62, CH * 0.3);
             if (sub) {
                 ctx.font = '20px sans-serif';
-                ctx.fillText(sub, canvas.width * 0.62, canvas.height * 0.3 + 30);
+                ctx.fillText(sub, CW * 0.62, CH * 0.3 + 30);
             }
         }
     }
@@ -4524,19 +4537,19 @@ function draw() {
         ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.font = 'bold 36px sans-serif';
-        ctx.fillText('Волна ' + waveState.num, canvas.width * (isSiege() ? 0.62 : 0.5), canvas.height * 0.38);
+        ctx.fillText('Волна ' + waveState.num, CW * (isSiege() ? 0.62 : 0.5), CH * 0.38);
     }
     if (mode === 'siege' && gameRunning && Date.now() < siegeState.bannerUntil) {
         ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(255,140,60,0.92)';
         ctx.font = 'bold 34px sans-serif';
-        ctx.fillText('НАТИСК! x2 ОЧКИ', canvas.width * 0.62, canvas.height * 0.25);
+        ctx.fillText('НАТИСК! x2 ОЧКИ', CW * 0.62, CH * 0.25);
     }
     if (Date.now() < toastUntil) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fc6';
         ctx.font = 'bold 22px sans-serif';
-        ctx.fillText(toastText, canvas.width / 2, canvas.height - 70);
+        ctx.fillText(toastText, CW / 2, CH - 70);
     }
     ctx.textAlign = 'start';
 
@@ -4545,10 +4558,10 @@ function draw() {
 
     if (moveStick.id === null && aimStick.id === null && score === 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.6)';
-        ctx.font = (canvas.width < 800 ? 15 : 20) + 'px sans-serif';
+        ctx.font = (CW < 800 ? 15 : 20) + 'px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Левая половина — движение', canvas.width / 4, canvas.height - 40);
-        ctx.fillText('Правая половина — прицел и огонь', canvas.width * 3 / 4, canvas.height - 40);
+        ctx.fillText('Левая половина — движение', CW / 4, CH - 40);
+        ctx.fillText('Правая половина — прицел и огонь', CW * 3 / 4, CH - 40);
         ctx.textAlign = 'start';
     }
 }
@@ -4633,8 +4646,8 @@ function gameLoop(ts) {
 function toCanvas(t) {
     const r = canvas.getBoundingClientRect();
     return {
-        x: (t.clientX - r.left) * canvas.width / r.width,
-        y: (t.clientY - r.top) * canvas.height / r.height
+        x: (t.clientX - r.left) * CW / r.width,
+        y: (t.clientY - r.top) * CH / r.height
     };
 }
 
@@ -4643,7 +4656,7 @@ canvas.addEventListener('touchstart', e => {
     mouseActive = false;
     for (const t of e.changedTouches) {
         const p = toCanvas(t);
-        const s = p.x < canvas.width / 2 ? moveStick : aimStick;
+        const s = p.x < CW / 2 ? moveStick : aimStick;
         if (s.id === null) {
             s.id = t.identifier;
             s.ox = s.x = p.x; s.oy = s.y = p.y;
@@ -4872,8 +4885,8 @@ const MZE = {
 let mz = null, mzId = 0, mzLast = 0, mzHiddenAt = 0;
 
 function buildMaze() {
-    const C = MZ.cols, R = MZ.rows, RW = Math.round(Math.max(700, canvas.width) * 1.25), RH = Math.round(450 * 1.25), w = MZ.wall, g = MZ.door;
-    const TX = Math.max(560, Math.ceil(canvas.width / 2) + 80), TY = 300;   // tunnel lengths: neighbour room is out of sight
+    const C = MZ.cols, R = MZ.rows, RW = Math.round(Math.max(700, CW) * 1.25), RH = Math.round(450 * 1.25), w = MZ.wall, g = MZ.door;
+    const TX = Math.max(560, Math.ceil(CW / 2) + 80), TY = 300;   // tunnel lengths: neighbour room is out of sight
     const rooms = [];
     for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) rooms.push({ x, y, ox: x * (RW + TX), oy: y * (RH + TY), open: {}, visited: false, enemies: null, locked: false, depth: -1, type: 'fight', doors: [] });
     const at = (x, y) => (x >= 0 && y >= 0 && x < C && y < R) ? rooms[y * C + x] : null;
@@ -5275,8 +5288,8 @@ function mzGuestTick(dt, ts) {
         mpNet.pendingUlt = false; mpNet.pendingRel = false;
     }
     mzUltUI();
-    m.cam.x = Math.max(0, Math.min(m.C * m.RW + (m.C - 1) * m.TX - canvas.width, p.x - canvas.width / 2));
-    m.cam.y = Math.max(0, Math.min(m.R * m.RH + (m.R - 1) * m.TY - canvas.height, p.y - canvas.height / 2));
+    m.cam.x = Math.max(0, Math.min(m.C * m.RW + (m.C - 1) * m.TX - CW, p.x - CW / 2));
+    m.cam.y = Math.max(0, Math.min(m.R * m.RH + (m.R - 1) * m.TY - CH, p.y - CH / 2));
 }
 
 // ---- Models: the chosen character (same model as in the other modes) and cyborg enemies ----
@@ -5865,8 +5878,8 @@ function mzUpdate(dt) {
     }
 
     // camera (keep float coordinates so player doesn't jitter by +/-0.5px relative to the camera)
-    m.cam.x = Math.max(0, Math.min(m.C * m.RW + (m.C - 1) * m.TX - canvas.width, p.x - canvas.width / 2));
-    m.cam.y = Math.max(0, Math.min(m.R * m.RH + (m.R - 1) * m.TY - canvas.height, p.y - canvas.height / 2));
+    m.cam.x = Math.max(0, Math.min(m.C * m.RW + (m.C - 1) * m.TX - CW, p.x - CW / 2));
+    m.cam.y = Math.max(0, Math.min(m.R * m.RH + (m.R - 1) * m.TY - CH, p.y - CH / 2));
 }
 
 
@@ -6100,7 +6113,8 @@ function mzDrawPlayerSpawn(p, phase) {
 }
 
 function mzDraw() {
-    const m = mz, p = m.p, W = canvas.width, H = canvas.height;
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    const m = mz, p = m.p, W = CW, H = CH;
     mzSyncModel(); mzUltUI();
     ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, W, H);
@@ -6561,10 +6575,10 @@ function mzDraw() {
 }
 function mzTap(cx, cy) {
     if (!mz || mzPaused || menuTransitioning) return;
-    const r = canvas.getBoundingClientRect(), x = (cx - r.left) * canvas.width / r.width, y = (cy - r.top) * canvas.height / r.height;
+    const r = canvas.getBoundingClientRect(), x = (cx - r.left) * CW / r.width, y = (cy - r.top) * CH / r.height;
     if (mz.portalEnter) return;
     if (mz.over) { if (mz.over === 'win' && (mz.winT || 0) < 35) return; moveStick.id = null; aimStick.id = null; exitToMenuWithFade(); }
-    else if (Math.abs(x - canvas.width / 2) < 42 && y < 34) { mzSetPaused(true); }
+    else if (Math.abs(x - CW / 2) < 42 && y < 34) { mzSetPaused(true); }
 }
 canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; mzTap(t.clientX, t.clientY); }, { passive: true });
 canvas.addEventListener('mousedown', e => mzTap(e.clientX, e.clientY));
