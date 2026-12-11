@@ -5148,7 +5148,8 @@ function mzSendState() {
             wk: R1(pl.walk || 0), sp: R1(pl.spawnT), fl: pl.flash > now ? 1 : 0,
             uOn: pl.ultUntil > now ? Math.ceil(pl.ultUntil - now) : 0,
             uCd: pl.ultCdUntil > now ? Math.ceil(pl.ultCdUntil - now) : 0,
-            ack: pl.ack || 0
+            ack: pl.ack || 0,
+            rv: Math.round(pl.revT || 0)
         })),
         en: m.en.map(e => ({
             ty: e.type, x: R1(e.x), y: R1(e.y), r: e.r, hp: Math.ceil(e.hp), max: Math.ceil(e.max),
@@ -5188,7 +5189,7 @@ function mzApplyState(s) {
         const pl = m.players.find(q => q.id === sp.id);
         if (!pl) continue;
         const isMe = pl.id === mpNet.myId;
-        pl.hp = sp.hp; pl.dead = !!sp.dead; pl.inv = sp.inv;
+        pl.hp = sp.hp; pl.dead = !!sp.dead; pl.inv = sp.inv; pl.revT = sp.rv || 0;
         pl.ammo = sp.ammo; pl.reloadT = sp.rel; pl.sticky = sp.st; pl.recoil = sp.rec;
         pl.spawnT = sp.sp; pl.flash = sp.fl ? now + 60 : 0;
         pl.ultUntil = sp.uOn > 0 ? now + sp.uOn : 0;
@@ -5523,7 +5524,7 @@ function mzHurt(n, pl) {
     if (p.role === 'rambo' && Date.now() < p.ultUntil) n *= 0.6;
     p.hp -= n; p.inv = 30;
     if (p.hp <= 0) {
-        p.hp = 0; p.dead = true;
+        p.hp = 0; p.dead = true; p.revT = 0;
         if (mz.players.every(q => q.dead)) {
             mz.over = 'lose'; mzStopMusic(0.8); mzMusPush('stop'); playDeath(); mzSfxPush('lose');
         }
@@ -5642,7 +5643,26 @@ function mzUpdate(dt) {
                 createParticles(pl.x, pl.y, '#7dd3fc', 16);
             }
         }
-        if (pl.dead) { pl.vx = 0; pl.vy = 0; continue; }
+        if (pl.dead) {
+            pl.vx = 0; pl.vy = 0;
+            let helpers = 0;
+            for (const al of m.players) {
+                if (!al.dead && al !== pl && Math.hypot(al.x - pl.x, al.y - pl.y) <= 58) helpers++;
+            }
+            if (helpers > 0) {
+                pl.revT = (pl.revT || 0) + dt * (1 + (helpers - 1) * 0.5);
+                if (Math.random() < 0.22 * dt) createParticles(pl.x + (Math.random() - 0.5) * 24, pl.y + (Math.random() - 0.5) * 24, '#4ade80', 1);
+                if (pl.revT >= 150) {
+                    pl.dead = false; pl.hp = 25; pl.inv = 75; pl.revT = 0;
+                    m.fx.push({ x: pl.x, y: pl.y, r: 44, t: 22, max: 22, col: '#4ade80' });
+                    createParticles(pl.x, pl.y, '#4ade80', 16);
+                    playPowerUp(); mzSfxPush('pow');
+                }
+            } else if (pl.revT > 0) {
+                pl.revT = Math.max(0, pl.revT - dt * 1.4);
+            }
+            continue;
+        }
         const pLocked = pl.spawnT > 18;
         const inp = pl.id === 0 ? mzReadLocalInput(pl) : pl.inp;
         const dx = pLocked ? 0 : inp.dx, dy = pLocked ? 0 : inp.dy, mul = inp.mul || 1;
@@ -5864,7 +5884,7 @@ function mzUpdate(dt) {
             if (m.cur.waveWait <= 0) { m.cur.waveWait = null; m.cur.wavesLeft--; mzSpawnWave(m.cur); }
         } else {
             m.cur.locked = false;
-            for (const pl of m.players) { if (pl.dead) { pl.dead = false; pl.hp = 50; pl.inv = 45; m.fx.push({ x: pl.x, y: pl.y, r: 36, t: 18, max: 18, col: '#4ade80' }); } }
+            for (const pl of m.players) { if (pl.dead) { pl.dead = false; pl.hp = 25; pl.inv = 75; pl.revT = 0; m.fx.push({ x: pl.x, y: pl.y, r: 40, t: 20, max: 20, col: '#4ade80' }); } }
             playMazeDoorUnlock(); mzSfxPush('unlock');
             mzSetMusic('calm', 2.0); mzMusPush('calm');
             if (m.cur.type === 'fight' && !m.cur.chestSpawned) {
@@ -6404,12 +6424,41 @@ function mzDraw() {
     for (const pl of m.players) {
         mzDrawPlayerSpawn(pl, 'back');
         if (pl.dead) {
+            const rv = Math.min(1, Math.max(0, (pl.revT || 0) / 150));
+            const pulse = 0.55 + 0.45 * Math.sin(nowM / 240);
             ctx.save();
-            ctx.strokeStyle = 'rgba(244,63,94,0.8)'; ctx.lineWidth = 2.5;
+            // Outer revive zone (58px radius)
+            ctx.fillStyle = rv > 0 ? 'rgba(74,222,128,0.12)' : 'rgba(244,63,94,0.07)';
+            ctx.beginPath(); ctx.arc(pl.x, pl.y, 58, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = rv > 0 ? 'rgba(74,222,128,0.75)' : ('rgba(244,63,94,' + (0.35 + 0.25 * pulse) + ')');
+            ctx.lineWidth = rv > 0 ? 2 : 1.5;
+            ctx.setLineDash([8, 6]); ctx.lineDashOffset = -(nowM * 0.03);
+            ctx.beginPath(); ctx.arc(pl.x, pl.y, 58, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            // Inner downed ring + medical cross
+            ctx.fillStyle = 'rgba(15,23,42,0.78)';
+            ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r + 3, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = rv > 0 ? '#4ade80' : 'rgba(244,63,94,0.9)'; ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r + 3, 0, Math.PI * 2); ctx.stroke();
-            ctx.fillStyle = '#f43f5e'; ctx.fillRect(pl.x - 2, pl.y - 7, 4, 14); ctx.fillRect(pl.x - 7, pl.y - 2, 14, 4);
-            ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(pl.name, pl.x, pl.y - pl.r - 10);
+            ctx.fillStyle = rv > 0 ? '#4ade80' : '#f43f5e';
+            ctx.fillRect(pl.x - 2, pl.y - 7, 4, 14); ctx.fillRect(pl.x - 7, pl.y - 2, 14, 4);
+            // Radial revive progress arc
+            if (rv > 0) {
+                ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rv); ctx.stroke();
+                ctx.lineCap = 'butt';
+            }
+            ctx.textAlign = 'center';
+            ctx.fillStyle = rv > 0 ? '#86efac' : '#fca5a5'; ctx.font = 'bold 10px sans-serif';
+            ctx.fillText(pl.name, pl.x, pl.y - pl.r - 14);
+            ctx.font = 'bold 9px sans-serif';
+            if (rv > 0) {
+                ctx.fillStyle = '#4ade80';
+                ctx.fillText('Воскрешение ' + Math.round(rv * 100) + '%', pl.x, pl.y + pl.r + 22);
+            } else if (pl.id !== mpNet.myId) {
+                ctx.fillStyle = 'rgba(226,232,240,0.82)';
+                ctx.fillText('Подойди, чтобы воскресить', pl.x, pl.y + pl.r + 22);
+            }
             ctx.restore();
             continue;
         }
@@ -6488,6 +6537,19 @@ function mzDraw() {
     }
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(W / 2 - 38, 6, 76, 24);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('\u2630 Меню', W / 2, 23);
+    if (p.dead && !m.over) {
+        const rv = Math.min(1, Math.max(0, (p.revT || 0) / 150));
+        const txt = rv > 0 ? ('Союзник воскрешает тебя... ' + Math.round(rv * 100) + '%') : 'Ты выбыл — жди, пока союзник подойдёт и воскресит тебя';
+        ctx.save();
+        ctx.font = 'bold 12px sans-serif';
+        const tw = Math.min(W - 30, ctx.measureText(txt).width + 26);
+        rrect(ctx, (W - tw) / 2, H - 54, tw, 28, 8);
+        ctx.fillStyle = 'rgba(10, 15, 26, 0.84)'; ctx.fill();
+        ctx.strokeStyle = rv > 0 ? '#4ade80' : '#f43f5e'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = rv > 0 ? '#86efac' : '#fecdd3'; ctx.textAlign = 'center';
+        ctx.fillText(txt, W / 2, H - 36);
+        ctx.restore();
+    }
     drawStick(moveStick, '#4af'); drawStick(aimStick, '#f64');
     if (m.portalEnter && !m.over) {
         const fa = Math.min(1, Math.max(0, (m.portalEnter.t - 8) / 36));
