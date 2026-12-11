@@ -4937,19 +4937,21 @@ function buildMaze() {
     const addObst = (kind, ow, oh, x, y) => { const o = { kind, x: x - ow / 2, y: y - oh / 2, w: ow, h: oh }; obst.push(o); walls.push(o); };
     rooms.forEach(r => {
         if (r.type === 'start') return;
-        const cx = r.bx + r.bw / 2, cy = r.by + r.bh / 2, lane = g / 2 + 50, pad = w + 30;
+        const cx = r.bx + r.bw / 2, cy = r.by + r.bh / 2, lane = g / 2 + 52, pad = w + 70;
         if (r.type === 'boss') {   // 4 small barrels near the corners
-            [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sy]) => addObst('barrel', 34, 34, cx + sx * (r.bw / 2 - pad - 25), cy + sy * (r.bh / 2 - pad - 25)));
+            [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sy]) => addObst('barrel', 34, 34, cx + sx * (r.bw / 2 - pad - 10), cy + sy * (r.bh / 2 - pad - 10)));
             return;
         }
         const n = 4 + Math.floor(Math.random() * 4);
         for (let i = 0; i < n; i++) {
             const barrel = i % 2 === 1, horiz = Math.random() < 0.5;
-            const ow = barrel ? 34 : horiz ? 110 : 26, oh = barrel ? 34 : horiz ? 26 : 110;
-            for (let t = 0; t < 30; t++) {
-                const x = r.bx + pad + ow / 2 + Math.random() * (r.bw - 2 * pad - ow), y = r.by + pad + oh / 2 + Math.random() * (r.bh - 2 * pad - oh);
+            const ow = barrel ? 34 : horiz ? 105 : 26, oh = barrel ? 34 : horiz ? 26 : 105;
+            for (let t = 0; t < 35; t++) {
+                const availW = r.bw - 2 * pad - ow, availH = r.bh - 2 * pad - oh;
+                if (availW <= 10 || availH <= 10) break;
+                const x = r.bx + pad + ow / 2 + Math.random() * availW, y = r.by + pad + oh / 2 + Math.random() * availH;
                 const clear = Math.abs(x - cx) - ow / 2 > lane && Math.abs(y - cy) - oh / 2 > lane;
-                const free = !obst.some(o => x - ow / 2 < o.x + o.w + 40 && x + ow / 2 > o.x - 40 && y - oh / 2 < o.y + o.h + 40 && y + oh / 2 > o.y - 40);
+                const free = !obst.some(o => x - ow / 2 < o.x + o.w + 64 && x + ow / 2 > o.x - 64 && y - oh / 2 < o.y + o.h + 64 && y + oh / 2 > o.y - 64);
                 if (clear && free) { addObst(barrel ? 'barrel' : 'wall', ow, oh, x, y); break; }
             }
         }
@@ -5527,6 +5529,12 @@ function mzReload() {
     mzReloadFor(mz.p);
 }
 function mzUltUI() {
+    if (mz && mz.over) {
+        ui.ultBtn.style.display = 'none';
+        const rBtnH = document.getElementById('mz-reload-btn');
+        if (rBtnH) rBtnH.style.display = 'none';
+        return;
+    }
     const now = Date.now(), act = now < ultUntil, ready = !act && now >= ultCdUntil;
     ui.ultBtn.classList.toggle('on', act); ui.ultBtn.classList.toggle('ready', ready);
     ui.ultBtn.style.opacity = (act || ready) ? '1' : '0.45';
@@ -5559,18 +5567,59 @@ function mzHurt(n, pl) {
         }
     }
 }
-// enemies walk around walls and barrels: if the way ahead is blocked, turn to the (sticky) side until it is free
+// enemies walk around room walls and obstacles: if the way ahead is blocked, steer cleanly around
 function mzFree(x, y, r) {
+    const rm = mz.cur;
+    if (rm) {
+        const pad = MZ.wall + r;
+        if (x < rm.bx + pad || x > rm.bx + rm.bw - pad || y < rm.by + pad || y > rm.by + rm.bh - pad) return false;
+    }
     return !mz.obst.some(o => { const cx = Math.max(o.x, Math.min(x, o.x + o.w)), cy = Math.max(o.y, Math.min(y, o.y + o.h)); return (x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r; });
 }
+function mzHasLOS(x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy);
+    if (d < 16) return true;
+    const steps = Math.min(28, Math.max(4, Math.ceil(d / 18)));
+    for (let i = 1; i < steps; i++) {
+        const k = i / steps, px = x1 + dx * k, py = y1 + dy * k;
+        for (const o of mz.obst) {
+            if (px >= o.x - 3 && px <= o.x + o.w + 3 && py >= o.y - 3 && py <= o.y + o.h + 3) return false;
+        }
+    }
+    return true;
+}
 function mzSteer(e, ang) {
-    const look = e.r + 36, ok = a => mzFree(e.x + Math.cos(a) * look * 0.5, e.y + Math.sin(a) * look * 0.5, e.r + 3) && mzFree(e.x + Math.cos(a) * look, e.y + Math.sin(a) * look, e.r + 3);
+    const look = e.r + 34, rr = e.r + 4;
+    const ok = a => mzFree(e.x + Math.cos(a) * look * 0.45, e.y + Math.sin(a) * look * 0.45, rr) && mzFree(e.x + Math.cos(a) * look, e.y + Math.sin(a) * look, rr);
     if (ok(ang)) return ang;
     if (!e.side) e.side = Math.random() < 0.5 ? 1 : -1;
-    for (const k of [0.5, 1, 1.5, 2.1]) { if (ok(ang + e.side * k)) return ang + e.side * k; }
+    for (const k of [0.45, 0.9, 1.35, 1.85, 2.4]) { if (ok(ang + e.side * k)) return ang + e.side * k; }
     e.side = -e.side;
-    for (const k of [0.5, 1, 1.5, 2.1]) { if (ok(ang + e.side * k)) return ang + e.side * k; }
-    return ang;
+    for (const k of [0.45, 0.9, 1.35, 1.85, 2.4]) { if (ok(ang + e.side * k)) return ang + e.side * k; }
+    return ang + e.side * 1.57;
+}
+function mzBulletDodge(e) {
+    if (e.type === 'boss') return null;
+    let best = null, bestT = 26;
+    for (const b of mz.pb) {
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp < 0.5) continue;
+        const rx = e.x - b.x, ry = e.y - b.y;
+        const dist = Math.hypot(rx, ry);
+        if (dist > 175) continue;
+        const ux = b.vx / sp, uy = b.vy / sp;
+        const along = rx * ux + ry * uy;
+        if (along < -6 || along > 165) continue;
+        const tHit = along / sp;
+        if (tHit > bestT) continue;
+        const perp = rx * (-uy) + ry * ux;
+        if (Math.abs(perp) < e.r + 22) {
+            bestT = tHit;
+            const dir = perp >= 0 ? 1 : -1;
+            best = Math.atan2(ux * dir, -uy * dir);
+        }
+    }
+    return best;
 }
 function mzShoot(x, y, ang, sp, dmg, kind, col) { mz.eb.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, dmg, life: 220, kind: kind || 'x', col, rad: kind === 'boss' ? 6 : 4 }); }
 function mzAdd(type, x, y, depth) {
@@ -5701,7 +5750,7 @@ function mzUpdate(dt) {
         if (inR) {
             inR.visited = true;
             if (!m.cur.locked && inR !== m.cur) m.cur = inR;
-            const mg = MZ.wall + 40;
+            const mg = MZ.wall + 8;
             if (!inR.enemies && pl.x > inR.bx + mg && pl.x < inR.bx + inR.bw - mg && pl.y > inR.by + mg && pl.y < inR.by + inR.bh - mg) {
                 m.cur = inR;
                 if (inR.type === 'start') inR.enemies = true; else mzSpawnRoom(inR);
@@ -5811,21 +5860,29 @@ function mzUpdate(dt) {
             for (const pl of m.players) if (!pl.dead && Math.hypot(pl.x - e.x, pl.y - e.y) < e.r + pl.r + 2) mzHurt(18, pl);
         } else {
             const want = e.type === 'mortar' ? 320 : e.type === 'gunner' ? 230 : 220;
-            mv = dist > want + 40 ? e.sp : dist < want - 60 ? -e.sp : 0;
+            const los = e.type === 'mortar' ? true : mzHasLOS(e.x, e.y, tp.x, tp.y);
+            if (!los) {
+                // Player is behind cover: actively flank around obstacle instead of standing still
+                mv = e.sp * 1.12;
+            } else {
+                mv = dist > want + 40 ? e.sp : dist < want - 60 ? -e.sp : 0;
+            }
             e.cd -= dt;
-            if (e.type === 'shooter' && e.cd <= 0 && dist < 520) {
+            if (e.type === 'shooter' && los && e.cd <= 0 && dist < 520) {
                 const la = mzLeadAngle(e.x, e.y, 5, 0.72, 65, tp);
                 mzShoot(e.x + Math.cos(la) * e.r * 1.7, e.y + Math.sin(la) * e.r * 1.7, la, 5, 10, 'shooter');
                 e.cd = 80;
             }
             if (e.type === 'gunner') {
                 if (e.burst > 0 && (e.bt -= dt) <= 0) {
-                    const la = mzLeadAngle(e.x, e.y, 5.5, 0.58, 55, tp);
-                    const sd = (e.bs = -(e.bs || 1)) * e.r * 0.42;
-                    mzShoot(e.x + Math.cos(la) * e.r * 1.6 - Math.sin(la) * sd, e.y + Math.sin(la) * e.r * 1.6 + Math.cos(la) * sd, la + (Math.random() - 0.5) * 0.12, 5.5, 8, 'gunner');
+                    if (los) {
+                        const la = mzLeadAngle(e.x, e.y, 5.5, 0.58, 55, tp);
+                        const sd = (e.bs = -(e.bs || 1)) * e.r * 0.42;
+                        mzShoot(e.x + Math.cos(la) * e.r * 1.6 - Math.sin(la) * sd, e.y + Math.sin(la) * e.r * 1.6 + Math.cos(la) * sd, la + (Math.random() - 0.5) * 0.12, 5.5, 8, 'gunner');
+                    }
                     e.burst--; e.bt = 8;
                 }
-                if (e.cd <= 0 && dist < 520) { e.burst = 3; e.bt = 0; e.cd = 130; }
+                if (los && e.cd <= 0 && dist < 520) { e.burst = 3; e.bt = 0; e.cd = 130; }
             }
             if (e.type === 'mortar' && e.cd <= 0 && dist < 600) {
                 let lx = (tp.vx || 0) * 38, ly = (tp.vy || 0) * 38;
@@ -5838,9 +5895,57 @@ function mzUpdate(dt) {
                 e.cd = 200;
             }
         }
-        if (e.slow > 0) { e.slow -= dt; mv *= 0.5; }
-        if (mv) { const sa = mzSteer(e, mv > 0 ? a : a + Math.PI); e.x += Math.cos(sa) * Math.abs(mv) * dt; e.y += Math.sin(sa) * Math.abs(mv) * dt; }
+        // Subtle tactical strafe when in preferred range + active dodge from incoming player bullets
+        if (e.dodgeCd > 0) e.dodgeCd -= dt;
+        if (e.dodgeT > 0) e.dodgeT -= dt;
+        else if (!(e.dodgeCd > 0)) {
+            const da = mzBulletDodge(e);
+            if (da !== null) {
+                e.dodgeA = da;
+                e.dodgeT = e.type === 'brute' ? 8 : 13;
+                e.dodgeCd = e.type === 'brute' ? 42 : 24;
+            }
+        }
+        let moveAng = mv > 0 ? a : a + Math.PI;
+        let moveSpd = Math.abs(mv);
+        if (e.dodgeT > 0) {
+            moveAng = e.dodgeA;
+            moveSpd = e.sp * (e.type === 'brute' ? 1.15 : 1.55);
+        } else if (moveSpd === 0 && e.type !== 'boss' && e.type !== 'brute') {
+            if (!(e.stfT > 0)) { e.stfDir = Math.random() < 0.5 ? 1 : -1; e.stfT = 45 + Math.random() * 55; }
+            e.stfT -= dt;
+            moveAng = a + e.stfDir * Math.PI / 2;
+            moveSpd = e.sp * 0.55;
+        }
+        if (e.unstickT > 0) {
+            e.unstickT -= dt;
+            moveAng = e.unstickA;
+            moveSpd = Math.max(moveSpd, e.sp);
+        }
+        if (e.slow > 0) { e.slow -= dt; moveSpd *= 0.5; }
+        const ex0 = e.x, ey0 = e.y;
+        if (moveSpd > 0) {
+            const sa = mzSteer(e, moveAng);
+            e.x += Math.cos(sa) * moveSpd * dt;
+            e.y += Math.sin(sa) * moveSpd * dt;
+        }
         mzPush(e, e.r);
+        // Anti-stuck detector (especially helpful for wide brute tanks)
+        if (moveSpd > 0.2) {
+            const moved = Math.hypot(e.x - ex0, e.y - ey0);
+            if (moved < moveSpd * dt * 0.25) {
+                e.stuckT = (e.stuckT || 0) + dt;
+                if (e.stuckT > 14) {
+                    e.stuckT = 0;
+                    e.side = -(e.side || 1);
+                    const toCenter = Math.atan2(oy + room.bh / 2 - e.y, ox + room.bw / 2 - e.x);
+                    e.unstickA = toCenter + (Math.random() - 0.5) * 0.8;
+                    e.unstickT = 20;
+                }
+            } else {
+                e.stuckT = Math.max(0, (e.stuckT || 0) - dt * 2);
+            }
+        }
     }
 
     // player bullets (damage, pierce, explosions and slow depend on the weapon)
@@ -6667,7 +6772,7 @@ function mzDraw() {
 function mzTap(cx, cy) {
     if (!mz || mzPaused || menuTransitioning) return;
     const r = canvas.getBoundingClientRect(), x = (cx - r.left) * CW / r.width, y = (cy - r.top) * CH / r.height;
-    if (mz.portalEnter) return;
+    if (mz.portalEnter && !mz.over) return;
     if (mz.over) { if (mz.over === 'win' && (mz.winT || 0) < 35) return; moveStick.id = null; aimStick.id = null; exitToMenuWithFade(); }
     else if (Math.abs(x - CW / 2) < 42 && y < 34) { mzSetPaused(true); }
 }
