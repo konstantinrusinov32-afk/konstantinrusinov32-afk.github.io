@@ -331,7 +331,7 @@
             <div class="opt" data-mode="waves">Временная осада</div>
             <div class="opt" data-mode="siege">Осада</div>
         </div>
-        <div id="game-version">V1.0.1</div>
+        <div id="game-version">V1.0.2</div>
     </div>
     <div id="role-menu">
         <div class="opt" id="back-modes" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; Режимы</div>
@@ -6057,22 +6057,26 @@ function mzUpdate(dt) {
                 e.cd = 200;
             }
         }
-        // Subtle tactical strafe when in preferred range + active dodge from incoming player bullets
+        // Subtle tactical strafe when in preferred range + occasional dodge from incoming player bullets
         if (e.dodgeCd > 0) e.dodgeCd -= dt;
         if (e.dodgeT > 0) e.dodgeT -= dt;
         else if (!(e.dodgeCd > 0)) {
             const da = mzBulletDodge(e);
             if (da !== null) {
-                e.dodgeA = da;
-                e.dodgeT = e.type === 'brute' ? 8 : 13;
-                e.dodgeCd = e.type === 'brute' ? 42 : 24;
+                if (Math.random() < (e.type === 'brute' ? 0.16 : 0.28)) {
+                    e.dodgeA = da;
+                    e.dodgeT = e.type === 'brute' ? 6 : 9;
+                    e.dodgeCd = e.type === 'brute' ? 240 : (150 + Math.random() * 60);
+                } else {
+                    e.dodgeCd = 28; // don't re-roll every single frame
+                }
             }
         }
         let moveAng = mv > 0 ? a : a + Math.PI;
         let moveSpd = Math.abs(mv);
         if (e.dodgeT > 0) {
             moveAng = e.dodgeA;
-            moveSpd = e.sp * (e.type === 'brute' ? 1.15 : 1.55);
+            moveSpd = e.sp * (e.type === 'brute' ? 1.05 : 1.25);
         } else if (moveSpd === 0 && e.type !== 'boss' && e.type !== 'brute') {
             if (!(e.stfT > 0)) { e.stfDir = Math.random() < 0.5 ? 1 : -1; e.stfT = 45 + Math.random() * 55; }
             e.stfT -= dt;
