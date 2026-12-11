@@ -93,7 +93,10 @@
     .big { display: inline-block; font-size: 0.5em; margin: 0.7em 0.3em 0; padding: 0.6em 1.3em; background: #0a0; border-radius: 8px; font-weight: bold; }
     .big.gray { background: #555; }
 
-    #menu { position: absolute; inset: 0; background: rgba(15,15,20,0.96); display: flex; flex-direction: column;
+    body.in-menu #hud-left, body.in-menu #buttons, body.in-menu #grenade-btn, body.in-menu #power-btn,
+    body.in-menu #shield-btn, body.in-menu #ult-btn, body.in-menu #mz-reload-btn, body.in-menu #shop-btn,
+    body.in-menu #siege-quick-shop { display: none !important; }
+    #menu { position: absolute; inset: 0; background: rgba(9,13,22,0.58); display: flex; flex-direction: column;
         align-items: center; justify-content: center; text-align: center; padding: 0.4em; box-sizing: border-box; }
     #menu h1 { margin: 0 0 0.3em; font-size: 1.9em; letter-spacing: 2px; }
     .lbl { font-size: 0.8em; opacity: 0.7; margin: 0.5em 0 0.25em; text-transform: uppercase; letter-spacing: 1px; }
@@ -103,7 +106,7 @@
     #mode-desc { font-size: 0.8em; opacity: 0.8; margin-top: 0.4em; max-width: 34em; min-height: 3.2em; }
     #play, #role-go { font-size: 1.2em; margin-top: 0.5em; padding: 0.55em 2.2em; background: #0a0; border-radius: 12px; font-weight: bold; }
 
-    #role-menu { position: absolute; inset: 0; background: rgba(15,15,20,0.97); display: none; flex-direction: column;
+    #role-menu { position: absolute; inset: 0; background: rgba(9,13,22,0.64); display: none; flex-direction: column;
         align-items: center; justify-content: center; text-align: center; padding: 0.4em; box-sizing: border-box; z-index: 6; }
     #role-menu h2 { margin: 0 0 0.5em; font-size: 1.5em; letter-spacing: 1px; }
     .roles { display: flex; gap: 0.6em; justify-content: center; }
@@ -112,7 +115,7 @@
     .role-card canvas { width: 7.2em; height: 7.8em; display: block; margin: 0.2em auto 0; background: transparent; }
     .role-card.sel { background: rgba(0,200,0,0.28); border-color: #0f0; }
     .role-card b { font-size: 1.15em; }
-    .mp-screen { position: absolute; inset: 0; background: #0f0f14; display: none; flex-direction: column;
+    .mp-screen { position: absolute; inset: 0; background: rgba(9,13,22,0.64); display: none; flex-direction: column;
         align-items: center; justify-content: center; text-align: center; padding: 0.4em; box-sizing: border-box; z-index: 6; }
     .mp-screen h2 { margin: 0 0 0.5em; font-size: 1.5em; letter-spacing: 1px; }
     .mp-btns { display: flex; gap: 0.8em; justify-content: center; flex-wrap: wrap; }
@@ -239,8 +242,14 @@
     #fade-curtain {
         position: absolute; inset: 0; z-index: 25;
         background: #000; opacity: 0; pointer-events: none;
-        transition: opacity 0.6s ease;
+        transition: opacity 0.36s ease;
     }
+    #mode-opts { flex-direction: column; width: min(280px, 78vw); gap: 0.55em; margin-top: 0.4em; }
+    #mode-opts .opt { width: 100%; box-sizing: border-box; padding: 0.7em 1.2em; font-size: 1.05em; text-align: center;
+        transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease; }
+    #mode-opts .opt:active { transform: scale(0.97); }
+    #role-mode-sub { font-size: 0.8em; opacity: 0.75; margin: -0.25em 0 0.45em; }
+    #role-diff-row { display: flex; align-items: center; gap: 0.5em; margin-top: 0.5em; flex-wrap: wrap; justify-content: center; }
     #fade-curtain.dark { opacity: 1; pointer-events: auto; }
 
     @keyframes introTitleIn {
@@ -267,7 +276,7 @@
     }
 </style>
 </head>
-<body>
+<body class="in-menu">
 <div id="rotate"><div>Поверни телефон горизонтально<small id="rotate-hint">Коснись экрана для звука и поверни телефон</small></div></div>
 <div id="game-container">
     <canvas id="gameCanvas" width="800" height="450"></canvas>
@@ -312,33 +321,33 @@
         <div id="go-score"></div>
         <div><span class="big" id="restart">Играть снова</span><span class="big gray" id="to-menu">В меню</span></div>
     </div>
+    <div id="menu">
+        <h1>2D-Strike</h1>
+        <div class="lbl">Выбери режим</div>
+        <div class="opts" id="mode-opts">
+            <div class="opt" data-mode="maze">Мультиплеер</div>
+            <div class="opt" data-mode="survival">Выживание</div>
+            <div class="opt" data-mode="waves">Временная осада</div>
+            <div class="opt" data-mode="siege">Осада</div>
+        </div>
+    </div>
     <div id="role-menu">
-        <h2>Выбери роль</h2>
+        <div class="opt" id="back-modes" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; Режимы</div>
+        <h2 id="role-mode-title">Выбери персонажа</h2>
+        <div id="mode-desc" style="margin:0 0 0.45em;font-size:0.82em;opacity:0.78"></div>
         <div class="roles" id="role-opts">
             <div class="role-card" data-role="rambo"><b>Rambo</b><canvas class="role-icon" width="240" height="260"></canvas></div>
             <div class="role-card" data-role="bomber"><b>Bomber</b><canvas class="role-icon" width="240" height="260"></canvas></div>
             <div class="role-card" data-role="tesla"><b>Tesla</b><canvas class="role-icon" width="240" height="260"></canvas></div>
         </div>
-        <div id="role-go">Далее</div>
-    </div>
-    <div id="menu">
-        <div class="opt" id="back-role" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; <span id="role-name">Rambo</span></div>
-        <h1>2D-Strike</h1>
-        <div class="lbl">Режим</div>
-        <div class="opts" id="mode-opts">
-            <div class="opt" data-mode="waves">Временная осада</div>
-            <div class="opt" data-mode="siege">Осада</div>
-            <div class="opt" data-mode="survival">Выживание</div>
-            <div class="opt" data-mode="maze">Мультиплеер</div>
+        <div id="role-diff-row">
+            <div class="opts" id="diff-opts">
+                <div class="opt" data-diff="easy">Лёгкий</div>
+                <div class="opt" data-diff="normal">Средний</div>
+                <div class="opt" data-diff="hard">Сложный</div>
+            </div>
         </div>
-        <div id="mode-desc"></div>
-        <div class="lbl" id="diff-lbl">Сложность</div>
-        <div class="opts" id="diff-opts">
-            <div class="opt" data-diff="easy">Лёгкий</div>
-            <div class="opt" data-diff="normal">Средний</div>
-            <div class="opt" data-diff="hard">Сложный</div>
-        </div>
-        <div id="play">ИГРАТЬ</div>
+        <div id="role-go">ИГРАТЬ</div>
     </div>
     <div id="mp-choice" class="mp-screen">
         <div class="opt" id="mp-choice-back" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; Назад</div>
@@ -1870,11 +1879,151 @@ resize();
 function refreshMenu() {
     document.querySelectorAll('#mode-opts .opt').forEach(o => o.classList.toggle('sel', o.dataset.mode === mode));
     document.querySelectorAll('#diff-opts .opt').forEach(o => o.classList.toggle('sel', o.dataset.diff === diffKey));
-    ui.modeDesc.textContent = MODES[mode].desc;
-    // Multiplayer has a single difficulty for now: hide the difficulty buttons (the space stays, so the menu does not jump)
-    const hideDiff = mode === 'maze';
-    document.getElementById('diff-lbl').style.visibility = hideDiff ? 'hidden' : '';
-    document.getElementById('diff-opts').style.visibility = hideDiff ? 'hidden' : '';
+    if (ui.modeDesc && MODES[mode]) ui.modeDesc.textContent = MODES[mode].desc;
+    const rt = document.getElementById('role-mode-title');
+    if (rt && MODES[mode]) rt.textContent = MODES[mode].label + ' — выбери персонажа';
+}
+let menuBgId = 0, menuBgBolts = [], menuBgDrones = [], menuBgSparks = [], menuBgLast = 0;
+function initMenuBgEntities() {
+    if (menuBgDrones.length) return;
+    menuBgDrones = Array.from({ length: 7 }, (_, i) => ({
+        x: Math.random(), y: Math.random(),
+        vx: (Math.random() < 0.5 ? 1 : -1) * (0.015 + Math.random() * 0.025),
+        vy: (Math.random() < 0.5 ? 1 : -1) * (0.01 + Math.random() * 0.02),
+        kind: i % 3 === 0 ? 'shooter' : i % 3 === 1 ? 'gunner' : 'core',
+        ph: Math.random() * 6.28
+    }));
+    menuBgSparks = Array.from({ length: 28 }, () => ({
+        x: Math.random(), y: Math.random(),
+        vy: 0.008 + Math.random() * 0.016,
+        r: 1.2 + Math.random() * 2,
+        ph: Math.random() * 6.28,
+        col: Math.random() < 0.65 ? '#38bdf8' : '#fbbf24'
+    }));
+}
+function drawMenuBg(ts) {
+    if (!inMenu || gameRunning || mz) { menuBgId = 0; menuBgLast = 0; return; }
+    const W = canvas.width, H = canvas.height;
+    const dt = menuBgLast ? Math.min(0.05, (ts - menuBgLast) / 1000) : 0.016;
+    menuBgLast = ts;
+    const t = ts * 0.001;
+    initMenuBgEntities();
+
+    // Deep cyber-factory floor with slow camera pan
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, W, H);
+    const tile = 54;
+    const ox = (t * 18) % tile, oy = (t * 11) % tile;
+    ctx.lineWidth = 1;
+    for (let x = -tile; x < W + tile; x += tile) {
+        for (let y = -tile; y < H + tile; y += tile) {
+            const gx = x - ox, gy = y - oy;
+            const ix = Math.floor((x + Math.floor(t * 18 / tile) * tile) / tile);
+            const iy = Math.floor((y + Math.floor(t * 11 / tile) * tile) / tile);
+            ctx.fillStyle = ((ix + iy) & 1) ? '#111827' : '#0e1422';
+            ctx.fillRect(gx, gy, tile - 1, tile - 1);
+            ctx.fillStyle = 'rgba(148,163,184,0.16)';
+            ctx.fillRect(gx + 3, gy + 3, 2, 2);
+        }
+    }
+    // Glowing animated cyan circuit guide strips
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56,189,248,0.14)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([16, 14]);
+    ctx.lineDashOffset = -t * 36;
+    const midY = H * 0.5, midX = W * 0.5;
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(W, midY); ctx.moveTo(midX, 0); ctx.lineTo(midX, H); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Central pulsing cyber-reactor / portal hologram rings
+    const rx = W * 0.5, ry = H * 0.5, baseR = Math.min(W, H) * 0.32;
+    const radG = ctx.createRadialGradient(rx, ry, 8, rx, ry, baseR * 1.45);
+    radG.addColorStop(0, 'rgba(56,189,248,0.16)');
+    radG.addColorStop(0.5, 'rgba(99,102,241,0.08)');
+    radG.addColorStop(1, 'rgba(9,13,22,0)');
+    ctx.fillStyle = radG;
+    ctx.beginPath(); ctx.arc(rx, ry, baseR * 1.45, 0, Math.PI * 2); ctx.fill();
+
+    ctx.save(); ctx.translate(rx, ry);
+    ctx.rotate(t * 0.18);
+    ctx.strokeStyle = 'rgba(56,189,248,0.28)'; ctx.lineWidth = 2.5; ctx.setLineDash([22, 14]);
+    ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(-t * 0.42);
+    ctx.strokeStyle = 'rgba(251,191,36,0.22)'; ctx.lineWidth = 2; ctx.setLineDash([10, 16]);
+    ctx.beginPath(); ctx.arc(0, 0, baseR * 0.72, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Sweeping cyber-scanner beam
+    const sweepX = ((t * 0.14) % 1.4 - 0.2) * W;
+    const beamG = ctx.createLinearGradient(sweepX - 90, 0, sweepX + 90, 0);
+    beamG.addColorStop(0, 'rgba(56,189,248,0)');
+    beamG.addColorStop(0.5, 'rgba(56,189,248,0.09)');
+    beamG.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = beamG;
+    ctx.fillRect(sweepX - 90, 0, 180, H);
+
+    // Side red laser door barrier accents
+    const lp = 0.4 + 0.35 * Math.sin(t * 4.2);
+    ctx.strokeStyle = 'rgba(244,63,94,' + lp + ')'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(14, H * 0.32); ctx.lineTo(14, H * 0.68);
+    ctx.moveTo(W - 14, H * 0.32); ctx.lineTo(W - 14, H * 0.68);
+    ctx.stroke();
+
+    // Patrolling robot silhouettes & occasional distant plasma/tracer bolts
+    for (const d of menuBgDrones) {
+        d.x = (d.x + d.vx * dt + 1) % 1;
+        d.y = (d.y + d.vy * dt + 1) % 1;
+        const dx = d.x * W, dy = d.y * H, ang = Math.atan2(d.vy, d.vx);
+        ctx.save(); ctx.translate(dx, dy); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(30,41,59,0.75)'; ctx.strokeStyle = d.kind === 'gunner' ? 'rgba(251,191,36,0.55)' : 'rgba(56,189,248,0.6)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = d.kind === 'gunner' ? '#fbbf24' : '#38bdf8';
+        ctx.fillRect(5, -2.5, 9, 5);
+        ctx.restore();
+    }
+    if (Math.random() < dt * 2.2 && menuBgBolts.length < 10) {
+        const d = menuBgDrones[Math.floor(Math.random() * menuBgDrones.length)];
+        const ang = Math.atan2(d.vy, d.vx) + (Math.random() - 0.5) * 0.4;
+        const spd = 260 + Math.random() * 140;
+        menuBgBolts.push({ x: d.x * W, y: d.y * H, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1.1, col: d.kind === 'gunner' ? '#fbbf24' : '#38bdf8' });
+    }
+    ctx.lineCap = 'round';
+    menuBgBolts = menuBgBolts.filter(b => {
+        b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+        if (b.life <= 0 || b.x < -40 || b.x > W + 40 || b.y < -40 || b.y > H + 40) return false;
+        ctx.globalAlpha = Math.min(0.85, b.life);
+        ctx.strokeStyle = b.col; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.06, b.y - b.vy * 0.06); ctx.stroke();
+        ctx.globalAlpha = 1;
+        return true;
+    });
+    ctx.lineCap = 'butt';
+
+    // Rising ambient cyber-sparks
+    for (const sp of menuBgSparks) {
+        sp.y = (sp.y - sp.vy * dt + 1) % 1;
+        const sx = (sp.x + Math.sin(t * 1.4 + sp.ph) * 0.012) * W;
+        const al = 0.25 + 0.55 * Math.abs(Math.sin(t * 2.2 + sp.ph));
+        ctx.globalAlpha = al; ctx.fillStyle = sp.col;
+        ctx.beginPath(); ctx.arc(sx, sp.y * H, sp.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    menuBgId = requestAnimationFrame(drawMenuBg);
+}
+function startMenuBg() {
+    if (!menuBgId && inMenu && !gameRunning && !mz) menuBgId = requestAnimationFrame(drawMenuBg);
+}
+function showModeScreen() {
+    document.body.classList.add('in-menu');
+    document.getElementById('role-menu').style.display = 'none';
+    mpShow('');
+    ui.menu.style.display = 'flex';
+    refreshMenu();
+    startMenuBg();
 }
 
 function showMenu() {
@@ -1892,9 +2041,7 @@ function showMenu() {
     moveStick.id = null; aimStick.id = null;
     ui.shopPanel.style.display = 'none';
     ui.gameOver.style.display = 'none';
-    mpShow('');
-    showRoleScreen();
-    refreshMenu();
+    showModeScreen();
 }
 
 let menuTransitioning = false;
@@ -1926,7 +2073,6 @@ function exitToMenuWithFade() {
 
 function refreshRoles() {
     document.querySelectorAll('#role-opts .role-card').forEach(c => c.classList.toggle('sel', c.dataset.role === roleKey));
-    document.getElementById('role-name').textContent = curRole().label;
 }
 let roleAnimId = null, ramboAnimEpoch = 0;
 function rrect(g, x, y, w, h, r) {
@@ -2279,8 +2425,10 @@ function roleAnim(ts) {
 function showRoleScreen() {
     document.getElementById('role-menu').style.display = 'flex';
     ui.menu.style.display = 'none';
+    mpShow('');
     ramboAnimEpoch = performance.now();
     refreshRoles();
+    refreshMenu();
     if (!roleAnimId) roleAnimId = requestAnimationFrame(roleAnim);
 }
 function selectRole(r) {
@@ -2293,21 +2441,19 @@ function selectRole(r) {
 }
 function confirmRole() {
     initAudio();
-    playModeSelectSound();
-    document.getElementById('role-menu').style.display = 'none';
-    ui.menu.style.display = 'flex';
-    refreshRoles();
-    refreshMenu();
+    if (mp.busy) return;
+    playGameLaunchSound();
+    mpFade(startGame);
 }
 
 function startGame() {
     initAudio();
-    if (mode === 'maze') {   // "Play" in Multiplayer mode: fade to black, then the lobby screens
-        if (!mp.busy) { playGameLaunchSound(); mpFade(openMpChoice); }
+    if (mode === 'maze') {
+        openMpChoice();
         return;
     }
-    playGameLaunchSound();
     try { localStorage.setItem('cs2d_mode', mode); localStorage.setItem('cs2d_diff', diffKey); } catch (e) {}
+    document.getElementById('role-menu').style.display = 'none';
     ui.menu.style.display = 'none';
     inMenu = false;
     init();
@@ -2319,14 +2465,18 @@ function tap(el, fn) {
 }
 
 document.querySelectorAll('#mode-opts .opt').forEach(o => tap(o, () => {
-    mode = o.dataset.mode; refreshMenu();
+    if (mp.busy) return;
+    mode = o.dataset.mode;
     try { localStorage.setItem('cs2d_mode', mode); } catch (e) {}
-    playModeSelectSound();   // Multiplayer is only selected here (and remembered); the lobby opens with the Play button
+    playModeSelectSound();
+    refreshMenu();
+    if (mode === 'maze') mpFade(openMpChoice);
+    else mpFade(showRoleScreen);
 }));
 document.querySelectorAll('#diff-opts .opt').forEach(o => tap(o, () => { diffKey = o.dataset.diff; playModeSelectSound(); refreshMenu(); }));
 document.querySelectorAll('#role-opts .role-card').forEach(c => tap(c, () => selectRole(c.dataset.role)));
 tap(document.getElementById('role-go'), confirmRole);
-tap(document.getElementById('back-role'), showRoleScreen);
+tap(document.getElementById('back-modes'), () => { if (!mp.busy) { playModeSelectSound(); mpFade(showModeScreen); } });
 // ---- Serverless P2P Multiplayer Lobby & Sync (PeerJS WebRTC DataChannels) ----
 const mp = { role: roleKey, weapon: ROLES[roleKey].weapons[0], busy: false, animId: null };
 let mzLoadout = { role: mp.role, weapon: mp.weapon };
@@ -2346,7 +2496,7 @@ function mpFade(fn) {
     mp.busy = true;
     const c = document.getElementById('fade-curtain');
     c.classList.add('dark');
-    setTimeout(() => { fn(); requestAnimationFrame(() => setTimeout(() => { c.classList.remove('dark'); mp.busy = false; }, 60)); }, 650);
+    setTimeout(() => { fn(); requestAnimationFrame(() => setTimeout(() => { c.classList.remove('dark'); mp.busy = false; }, 40)); }, 370);
 }
 function mpNetClose() {
     if (mpNet.pingTimer) { clearInterval(mpNet.pingTimer); mpNet.pingTimer = null; }
@@ -2513,7 +2663,7 @@ function mpJoinConnect() {
         if (!joined) { mpSetJoinStat('Не удалось подключиться к комнате'); mpNetClose(); }
     });
 }
-function openMpChoice() { playModeSelectSound(); ui.menu.style.display = 'none'; mpShow('mp-choice'); }
+function openMpChoice() { ui.menu.style.display = 'none'; document.getElementById('role-menu').style.display = 'none'; mpShow('mp-choice'); }
 function mpRefresh() {
     document.querySelectorAll('#mp-roles .opt').forEach(o => o.classList.toggle('sel', o.dataset.role === mp.role));
     const box = document.getElementById('mp-weapons'); box.innerHTML = '';
@@ -2569,9 +2719,9 @@ function openMpJoin() {
 document.querySelectorAll('#mp-roles .opt').forEach(o => tap(o, () => {
     mp.role = o.dataset.role; mp.weapon = ROLES[mp.role].weapons[0]; playRoleSelectSound(); mpSyncLoadout(); mpRefresh();
 }));
-tap(document.getElementById('mp-create'), () => mpFade(openMpLobby));
-tap(document.getElementById('mp-join'), () => { playModeSelectSound(); openMpJoin(); });
-tap(document.getElementById('mp-join-back'), () => { playModeSelectSound(); mpNetClose(); mpShow('mp-choice'); });
+tap(document.getElementById('mp-create'), () => { if (!mp.busy) { playModeSelectSound(); mpFade(openMpLobby); } });
+tap(document.getElementById('mp-join'), () => { if (!mp.busy) { playModeSelectSound(); mpFade(openMpJoin); } });
+tap(document.getElementById('mp-join-back'), () => { if (!mp.busy) { playModeSelectSound(); mpFade(() => { mpNetClose(); mpShow('mp-choice'); }); } });
 tap(document.getElementById('mp-join-go'), () => { playModeSelectSound(); mpJoinConnect(); });
 tap(document.getElementById('mp-code-copy'), () => {
     if (!mpNet.code) return;
@@ -2579,21 +2729,21 @@ tap(document.getElementById('mp-code-copy'), () => {
     const b = document.getElementById('mp-code-copy');
     if (b) { b.textContent = 'Скопировано!'; setTimeout(() => { b.textContent = 'Копировать'; }, 1200); }
 });
-tap(document.getElementById('mp-choice-back'), () => { playModeSelectSound(); mpNetClose(); mpShow(''); ui.menu.style.display = 'flex'; });
-tap(document.getElementById('mp-lobby-back'), () => { playModeSelectSound(); mpNetClose(); mpShow('mp-choice'); });
+tap(document.getElementById('mp-choice-back'), () => { if (!mp.busy) { playModeSelectSound(); mpFade(() => { mpNetClose(); showModeScreen(); }); } });
+tap(document.getElementById('mp-lobby-back'), () => { if (!mp.busy) { playModeSelectSound(); mpFade(() => { mpNetClose(); mpShow('mp-choice'); }); } });
 tap(document.getElementById('mp-start'), () => {
     if (mp.busy || !mpNet.isHost) return;
     playGameLaunchSound();
     mpFade(() => { mzLoadout = { role: mp.role, weapon: mp.weapon }; mpShow(''); startMaze(); });
 });
 
-tap(document.getElementById('play'), startGame);
 tap(document.getElementById('restart'), startGame);
 tap(document.getElementById('to-menu'), exitToMenuWithFade);
 tap(document.getElementById('menu-btn'), () => { if (gameRunning) setPaused(true); else exitToMenuWithFade(); });
 
 // ---- Game ----
 function init() {
+    document.body.classList.remove('in-menu');
     clearTimeout(reloadTimer); reloadTimer = null; reloadLeft = 0;
     blastBurst = { t: 0, startHp: 0 };
     lastFrame = 0;
@@ -4667,7 +4817,7 @@ function onIntroStartClick() {
     setTimeout(() => {
         scr.style.display = 'none';
         introDone = true;
-        showRoleScreen();
+        showModeScreen();
         requestAnimationFrame(() => {
             setTimeout(() => {
                 curtain.classList.remove('dark');
@@ -4832,6 +4982,7 @@ function mzNearestAlive(x, y) {
     return best || mz.p;
 }
 function mzInitHud() {
+    document.body.classList.remove('in-menu');
     ui.menu.style.display = 'none'; inMenu = false; gameRunning = false;
     [ui.shopBtn, ui.siegeQuickShop, ui.gameOver, ui.pauseOverlay].forEach(e => { if (e) e.style.display = 'none'; });
     document.querySelectorAll('#hud-left,.btn').forEach(e => { e.style.visibility = 'hidden'; });
