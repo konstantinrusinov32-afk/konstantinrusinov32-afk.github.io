@@ -331,7 +331,7 @@
             <div class="opt" data-mode="waves">Временная осада</div>
             <div class="opt" data-mode="siege">Осада</div>
         </div>
-        <div id="game-version">V1.0.7</div>
+        <div id="game-version">V1.0.8</div>
     </div>
     <div id="role-menu">
         <div class="opt" id="back-modes" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; Режимы</div>
@@ -5617,8 +5617,12 @@ function mzUltUpdate(dt) {
         if (p.salvo) {
             p.salvo.t -= dt;
             while (p.salvo.t <= 0 && p.salvo.left > 0) {
-                const r = m.cur;
-                m.bombs.push({ sx: p.x, sy: p.y, tx: r.bx + 35 + Math.random() * (r.bw - 70), ty: r.by + 35 + Math.random() * (r.bh - 70), x: p.x, y: p.y, t: 0, flight: 24 + Math.floor(Math.random() * 10), fuse: 45, stuck: false, stickTo: null, ox: 0, oy: 0 });
+                const ba = p.ang + (Math.random() * 2 - 1) * (Math.PI / 6); // ±30° cone (60° total) in facing direction
+                const maxD = 235 + (Math.random() - 0.5) * 26;
+                let d = 0;
+                while (d < maxD && !mzBlocked(p.x + Math.cos(ba) * (d + 10), p.y + Math.sin(ba) * (d + 10))) d += 8;
+                const fl = Math.max(8, Math.round(d / 8.5));
+                m.bombs.push({ sx: p.x, sy: p.y, tx: p.x + Math.cos(ba) * d, ty: p.y + Math.sin(ba) * d, x: p.x, y: p.y, t: 0, flight: fl, fuse: 45, stuck: false, stickTo: null, ox: 0, oy: 0 });
                 p.salvo.left--; p.salvo.t += 3.3;
             }
             if (!p.salvo.left) p.salvo = null;
@@ -5638,12 +5642,20 @@ function mzUltUpdate(dt) {
             b.t += dt;
             const k = Math.min(1, b.t / b.flight);
             b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k;
-            if (k >= 1) {
+            // Latch immediately mid-flight if the bomb meets an enemy!
+            for (const e of m.en) {
+                if (!(e.spawnT > 0) && Math.hypot(e.x - b.x, e.y - b.y) <= e.r + 16) {
+                    b.stuck = true; b.stickTo = e;
+                    b.ox = (b.x - e.x) * 0.4; b.oy = (b.y - e.y) * 0.4;
+                    createParticles(b.x, b.y, '#86efac', 5);
+                    break;
+                }
+            }
+            if (!b.stuck && k >= 1) {
                 b.stuck = true;
-                // Stick to a nearby enemy on landing if within range
                 for (const e of m.en) {
                     if (!(e.spawnT > 0) && Math.hypot(e.x - b.x, e.y - b.y) <= e.r + 22) {
-                        b.stickTo = e; b.ox = (b.x - e.x) * 0.45; b.oy = (b.y - e.y) * 0.45; break;
+                        b.stickTo = e; b.ox = (b.x - e.x) * 0.4; b.oy = (b.y - e.y) * 0.4; break;
                     }
                 }
             }
