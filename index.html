@@ -331,7 +331,7 @@
             <div class="opt" data-mode="waves">Временная осада</div>
             <div class="opt" data-mode="siege">Осада</div>
         </div>
-        <div id="game-version">V1.0.6</div>
+        <div id="game-version">V1.0.7</div>
     </div>
     <div id="role-menu">
         <div class="opt" id="back-modes" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; Режимы</div>
@@ -6169,9 +6169,9 @@ function mzUpdate(dt) {
                 mzDamage(e, 36);
                 createParticles(b.x, b.y, '#fb5', 12);
                 m.fx.push({ x: b.x, y: b.y, r: 28, t: 12, max: 12, col: '#fb5' });
-                const a0 = Math.random() * Math.PI * 2, shSp = 8.6, shLife = 180 / shSp;
-                for (let k = 0; k < 12; k++) {
-                    const sa = a0 + k * (Math.PI * 2 / 12);
+                const a0 = Math.random() * Math.PI * 2, shSp = 7.8, shLife = 90 / shSp;
+                for (let k = 0; k < 9; k++) {
+                    const sa = a0 + k * (Math.PI * 2 / 9);
                     newShards.push({ x: b.x, y: b.y, vx: Math.cos(sa) * shSp, vy: Math.sin(sa) * shSp, life: shLife, dmg: 36, pierce: 0, hit: [e], frag: false, shard: true, blast: 0, cryo: false, col: '#fb923c' });
                 }
             }
