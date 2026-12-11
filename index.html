@@ -331,7 +331,7 @@
             <div class="opt" data-mode="waves">Временная осада</div>
             <div class="opt" data-mode="siege">Осада</div>
         </div>
-        <div id="game-version">V1.0.2</div>
+        <div id="game-version">V1.0.3</div>
     </div>
     <div id="role-menu">
         <div class="opt" id="back-modes" style="position:absolute;top:0.5em;left:0.5em;font-size:0.8em;padding:0.35em 0.8em">&#8592; Режимы</div>
@@ -3549,7 +3549,9 @@ function update(dt) {
     const oldX = player.x, oldY = player.y;
     player.x += dx * player.speed * speedMul * dt;
     player.y += dy * player.speed * speedMul * dt;
-    if (Math.hypot(dx, dy) > 0.05) player.walkPhase += 0.25 * speedMul * dt;
+    const _isMoving = Math.hypot(dx, dy) > 0.05;
+    if (_isMoving) player.walkPhase += 0.32 * speedMul * dt;
+    player.walkAmt = (player.walkAmt || 0) + ((_isMoving ? 1 : 0) - (player.walkAmt || 0)) * Math.min(1, 0.22 * dt);
     if (player.recoil > 0) player.recoil = Math.max(0, player.recoil - 0.55 * dt);
 
     player.x = Math.max(player.radius, Math.min(CW - player.radius, player.x));
@@ -4202,13 +4204,46 @@ function drawRamboPlayer() {
     const band = bomber ? '#f59e0b' : (tesla ? '#38bdf8' : (ramboFury ? '#ffae00' : '#e02424'));
     const vest = bomber ? '#2f3238' : (tesla ? '#1e293b' : (ramboFury ? '#7c2d12' : '#3d5a2a'));
 
+    const wp = player.walkPhase || 0;
+    const wAmt = Math.max(0, Math.min(1, player.walkAmt || 0));
+    const stride = Math.sin(wp) * wAmt;
+    const bob = Math.abs(Math.cos(wp)) * wAmt;
+    const breath = (1 - wAmt) * Math.sin(now / 360) * 0.025;
+    const torsoTwist = stride * 0.085;
+    const sideShift = stride * 1.15;
+
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
 
-    // Soft drop shadow
+    // Soft drop shadow (subtle pulse with stride)
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
-    ctx.beginPath(); ctx.ellipse(-2, 3, r * 1.05, r * 1.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-2, 3, r * (1.05 + bob * 0.08), r * (1.15 - bob * 0.05), 0, 0, Math.PI * 2); ctx.fill();
+
+    // Animated stepping boots/feet beneath the torso
+    if (wAmt > 0.03) {
+        const footL = stride * 7.8;
+        const footR = -stride * 7.8;
+        const bootFill = bomber ? '#374151' : (tesla ? '#1e293b' : '#4a3520');
+        const bootTrim = bomber ? '#f59e0b' : (tesla ? '#38bdf8' : '#291d11');
+        const bootStroke = '#090d14';
+        ctx.save();
+        ctx.strokeStyle = bootStroke; ctx.lineWidth = 1.6;
+        // Left boot
+        ctx.fillStyle = bootFill;
+        rrect(ctx, footL - 4.5, -r * 0.68, 9.5, 5.2, 2.2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bootTrim; ctx.fillRect(footL + 1.8, -r * 0.62, 2.5, 4);
+        // Right boot
+        ctx.fillStyle = bootFill;
+        rrect(ctx, footR - 4.5, r * 0.68 - 5.2, 9.5, 5.2, 2.2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bootTrim; ctx.fillRect(footR + 1.8, r * 0.68 - 4.6, 2.5, 4);
+        ctx.restore();
+    }
+
+    // Apply lively torso sway, stride bob & idle breathing
+    ctx.translate(bob * 1.1, sideShift);
+    ctx.rotate(torsoTwist);
+    ctx.scale(1 + breath + bob * 0.025, 1 + breath - bob * 0.015);
 
     // Fluttering red headband tails behind the head (Rambo only)
     ctx.strokeStyle = band; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
@@ -5161,7 +5196,7 @@ function mzSendState() {
             bu: e.burst || 0, sp: R1(e.spawnT || 0), spm: e.spawnMax || 40, pp: R1(e.popT || 0),
             sl: R1(e.slow || 0), wi: R1(e.wind || 0), dw: R1(e.dashWind || 0), da: Math.round((e.dashA || 0) * 100) / 100, ba: e.bAtk || 'fan', bw: R1(e.beamWind || 0), bt: R1(e.beamT || 0), bAng: Math.round((e.beamA || 0) * 100) / 100
         })),
-        pb: m.pb.map(b => [R1(b.x), R1(b.y), R1(b.vx), R1(b.vy), b.col || '#fd4', b.blast ? 7 : b.dmg >= 80 ? 4 : 3]),
+        pb: m.pb.map(b => [R1(b.x), R1(b.y), R1(b.vx), R1(b.vy), b.col || '#fd4', b.shard ? 5 : b.blast ? 7 : b.dmg >= 80 ? 4 : 3]),
         eb: m.eb.map(b => [R1(b.x), R1(b.y), R1(b.vx), R1(b.vy), b.kind, b.col || '']),
         zn: m.zones.map(z => [R1(z.x), R1(z.y), z.r, R1(z.t), z.max]),
         ch: m.chests.map(c => ({ x: R1(c.x), y: R1(c.y), medkit: c.medkit, spawnT: R1(c.spawnT), spawnMax: c.spawnMax, bob: R1(c.bob) })),
@@ -5221,7 +5256,7 @@ function mzApplyState(s) {
         } else {
             pl.tx = sp.x; pl.ty = sp.y;
             if (Math.hypot(pl.x - sp.x, pl.y - sp.y) > 90) { pl.x = sp.x; pl.y = sp.y; }
-            pl.ang = sp.ang; pl.walk = sp.wk;
+            const _wkMoved = Math.abs((sp.wk || 0) - (pl.walk || 0)) > 0.02; pl.ang = sp.ang; pl.walk = sp.wk; pl.walkAmt = (pl.walkAmt || 0) + ((_wkMoved ? 1 : 0) - (pl.walkAmt || 0)) * 0.45;
         }
     }
     m.en = (s.en || []).map(e => ({
@@ -5229,7 +5264,7 @@ function mzApplyState(s) {
         cd: e.cd, burst: e.bu, spawnT: e.sp, spawnMax: e.spm, popT: e.pp,
         slow: e.sl, wind: e.wi, dashWind: e.dw, dashA: e.da, bAtk: e.ba || 'fan', beamWind: e.bw || 0, beamT: e.bt || 0, beamA: e.bAng || 0
     }));
-    m.pb = (s.pb || []).map(b => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], col: b[4], dmg: b[5] === 4 ? 80 : 10, blast: b[5] === 7 ? 1 : 0 }));
+    m.pb = (s.pb || []).map(b => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], col: b[4], dmg: b[5] === 4 ? 80 : 10, blast: b[5] === 7 ? 1 : 0, shard: b[5] === 5 }));
     m.eb = (s.eb || []).map(b => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], kind: b[4], col: b[5] }));
     m.zones = (s.zn || []).map(z => ({ x: z[0], y: z[1], r: z[2], t: z[3], max: z[4] }));
     m.chests = s.ch || [];
@@ -5273,7 +5308,9 @@ function mzGuestTick(dt, ts) {
         p.y += inp.dy * 2.8 * inp.mul * dt;
         mzPush(p, p.r);
         p.ang = inp.ang;
-        if (inp.dx || inp.dy) p.walk = (p.walk || 0) + 0.3 * inp.mul * dt;
+        const _gmv = !!(inp.dx || inp.dy);
+        if (_gmv) p.walk = (p.walk || 0) + 0.34 * inp.mul * dt;
+        p.walkAmt = (p.walkAmt || 0) + ((_gmv ? 1 : 0) - (p.walkAmt || 0)) * Math.min(1, 0.24 * dt);
         const inR = m.rooms.find(r => p.x >= r.bx && p.x <= r.bx + r.bw && p.y >= r.by && p.y <= r.by + r.bh);
         if (inR) m.cur = inR;
         mpNet.seq++;
@@ -5298,12 +5335,12 @@ function mzGuestTick(dt, ts) {
 }
 
 // ---- Models: the chosen character (same model as in the other modes) and cyborg enemies ----
-const mzP = { x: 0, y: 0, angle: 0, radius: 15, role: 'rambo', weapon: 'sniper', recoil: 0, walkPhase: 0, flashUntil: 0 };
+const mzP = { x: 0, y: 0, angle: 0, radius: 15, role: 'rambo', weapon: 'sniper', recoil: 0, walkPhase: 0, walkAmt: 0, flashUntil: 0 };
 function mzSyncModel(pl) {
     const p = pl || mz.p;
     if (!p) return;
     mzP.x = p.x; mzP.y = p.y; mzP.angle = p.ang; mzP.radius = p.r; mzP.role = p.role || mzLoadout.role; mzP.weapon = p.weapon || mzLoadout.weapon;
-    mzP.recoil = p.recoil || 0; mzP.walkPhase = p.walk || 0; mzP.flashUntil = p.flash || 0;
+    mzP.recoil = p.recoil || 0; mzP.walkPhase = p.walk || 0; mzP.walkAmt = p.walkAmt || 0; mzP.flashUntil = p.flash || 0;
 }
 function mzDrawBoss(e) {
     const r = e.r, now = Date.now();
@@ -5874,7 +5911,9 @@ function mzUpdate(dt) {
         pl.vy = (pl.vy || 0) * 0.55 + (pl.y - py0) * invDt * 0.45;
         pl.ang = inp.ang; pl.cd -= dt; if (pl.inv > 0) pl.inv -= dt;
         pl.recoil = Math.max(0, (pl.recoil || 0) - 0.45 * dt);
-        if (dx || dy) pl.walk = (pl.walk || 0) + 0.3 * mul * dt;
+        const _mv = !!(dx || dy);
+        if (_mv) pl.walk = (pl.walk || 0) + 0.34 * mul * dt;
+        pl.walkAmt = (pl.walkAmt || 0) + ((_mv ? 1 : 0) - (pl.walkAmt || 0)) * Math.min(1, 0.24 * dt);
         const W = WEAPONS[pl.weapon];
         if (pl.reloadT > 0) { pl.reloadT -= dt; if (pl.reloadT <= 0) pl.ammo = W.maxAmmo; }
         else if (W.fireRate && (pl.ammo <= 0 || (pl.id === 0 && keys['r'] && pl.ammo < W.maxAmmo))) mzReloadFor(pl);
@@ -6122,7 +6161,16 @@ function mzUpdate(dt) {
             if (e.spawnT > 0 || b.hit.includes(e) || Math.hypot(e.x - b.x, e.y - b.y) >= e.r + 3) continue;
             mzDamage(e, b.dmg);
             if (b.cryo) e.slow = 90;
-            if (b.frag) mzBlast(b.x, b.y, 60, 30.9, 30.9, '#fb5');
+            if (b.frag) {
+                mzDamage(e, 36);
+                createParticles(b.x, b.y, '#fb5', 10);
+                m.fx.push({ x: b.x, y: b.y, r: 22, t: 10, max: 10, col: '#fb5' });
+                const a0 = Math.random() * Math.PI * 2, shSp = 7.6, shLife = Math.round(60 * 1.4) / shSp;
+                for (let k = 0; k < 7; k++) {
+                    const sa = a0 + k * (Math.PI * 2 / 7);
+                    m.pb.push({ x: b.x, y: b.y, vx: Math.cos(sa) * shSp, vy: Math.sin(sa) * shSp, life: shLife, dmg: 36, pierce: 0, hit: [e], frag: false, shard: true, blast: 0, cryo: false, col: '#fb923c' });
+                }
+            }
             if (b.blast) { mzBlast(b.x, b.y, b.blast, 72.1, 36.1); return false; }
             if (b.pierce > 0) { b.pierce--; b.hit.push(e); continue; }
             return false;
@@ -6720,7 +6768,7 @@ function mzDraw() {
         if (e.type !== 'boss') { ctx.fillStyle = '#000'; ctx.fillRect(e.x - 16, e.y - e.r - 9, 32, 4); ctx.fillStyle = '#e44'; ctx.fillRect(e.x - 16, e.y - e.r - 9, 32 * Math.max(0, e.hp / e.max), 4); }
     }
     ctx.lineCap = 'round';
-    for (const b of m.pb) { ctx.strokeStyle = b.col || '#fd4'; ctx.lineWidth = b.blast ? 7 : b.dmg >= 80 ? 4 : 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.9, b.y - b.vy * 0.9); ctx.stroke(); }
+    for (const b of m.pb) { if (b.shard) { ctx.strokeStyle = 'rgba(251,146,60,0.45)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 1.4, b.y - b.vy * 1.4); ctx.stroke(); ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 1.0, b.y - b.vy * 1.0); ctx.stroke(); } else { ctx.strokeStyle = b.col || '#fd4'; ctx.lineWidth = b.blast ? 7 : b.dmg >= 80 ? 4 : 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.9, b.y - b.vy * 0.9); ctx.stroke(); } }
     for (const f of m.fx) { ctx.strokeStyle = f.col; ctx.globalAlpha = f.t / f.max; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1 - f.t / f.max * 0.6), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     for (const a of m.arcs) {
         const alpha = Math.max(0, a.t / 10);
