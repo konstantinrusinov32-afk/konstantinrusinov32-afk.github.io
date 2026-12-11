@@ -4240,7 +4240,8 @@ function drawRamboPlayer() {
         ctx.restore();
     }
 
-    // Apply lively torso sway, stride bob & idle breathing
+    // Apply lively torso sway, stride bob & idle breathing (body only — weapon stays rock-steady on laser sight)
+    ctx.save();
     ctx.translate(bob * 1.1, sideShift);
     ctx.rotate(torsoTwist);
     ctx.scale(1 + breath + bob * 0.025, 1 + breath - bob * 0.015);
@@ -4314,6 +4315,8 @@ function drawRamboPlayer() {
         ctx.strokeStyle = '#c89b3c'; ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.moveTo(-r * 0.3, -r * 0.85); ctx.lineTo(r * 0.25, r * 0.85); ctx.stroke();
     }
+
+    ctx.restore();
 
     // Muscular arms (skin tone)
     ctx.fillStyle = (bomber || tesla) ? '#1b1f26' : '#d99b66'; ctx.strokeStyle = (bomber || tesla) ? '#000' : '#5c3818'; ctx.lineWidth = 1.6;
