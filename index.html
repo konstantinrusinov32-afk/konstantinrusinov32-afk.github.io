@@ -5161,7 +5161,7 @@ function mzSendState() {
         eb: m.eb.map(b => [R1(b.x), R1(b.y), R1(b.vx), R1(b.vy), b.kind, b.col || '']),
         zn: m.zones.map(z => [R1(z.x), R1(z.y), z.r, R1(z.t), z.max]),
         ch: m.chests.map(c => ({ x: R1(c.x), y: R1(c.y), medkit: c.medkit, spawnT: R1(c.spawnT), spawnMax: c.spawnMax, bob: R1(c.bob) })),
-        bm: m.bombs.map(b => [R1(b.x), R1(b.y), R1(b.t), b.flight]),
+        bm: m.bombs.map(b => [R1(b.x), R1(b.y), R1(b.t), b.flight, b.stuck ? 1 : 0]),
         gr: m.players.filter(pl => pl.gren).map(pl => [R1(pl.gren.x), R1(pl.gren.y), R1(pl.gren.t)]),
         fx: m.fx.map(f => [R1(f.x), R1(f.y), f.r, R1(f.t), f.max, f.col]),
         ar: m.arcs.map(a => ({ pts: a.pts.map(q => [R1(q.x), R1(q.y)]), t: R1(a.t) })),
@@ -5229,7 +5229,7 @@ function mzApplyState(s) {
     m.eb = (s.eb || []).map(b => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], kind: b[4], col: b[5] }));
     m.zones = (s.zn || []).map(z => ({ x: z[0], y: z[1], r: z[2], t: z[3], max: z[4] }));
     m.chests = s.ch || [];
-    m.bombs = (s.bm || []).map(b => ({ x: b[0], y: b[1], t: b[2], flight: b[3] }));
+    m.bombs = (s.bm || []).map(b => ({ x: b[0], y: b[1], t: b[2], flight: b[3], stuck: !!b[4] }));
     m.grensVis = (s.gr || []).map(g => ({ x: g[0], y: g[1], t: g[2] }));
     m.fx = (s.fx || []).map(f => ({ x: f[0], y: f[1], r: f[2], t: f[3], max: f[4], col: f[5] }));
     m.arcs = (s.ar || []).map(a => ({ pts: a.pts.map(q => ({ x: q[0], y: q[1] })), t: a.t }));
@@ -5436,13 +5436,13 @@ function mzLaser(pl) {
     ctx.restore();
 }
 // ---- Ultimates (same as Survival): Rambo fury, Bomber carpet salvo, Tesla electric field ----
-const MZ_ULT_MS = 6000;
+const MZ_ULT_MS = 6000, MZ_ULT_COOLDOWN = 30000;
 function mzActivateUltFor(p) {
     if (!mz || mz.over || !p || p.dead) return;
     const now = Date.now(), role = p.role;
     if (now < p.ultUntil || now < p.ultCdUntil) return;
     p.ultUntil = role === 'bomber' ? 0 : now + MZ_ULT_MS;
-    p.ultCdUntil = now + (role === 'bomber' ? 0 : MZ_ULT_MS) + ULT_COOLDOWN;
+    p.ultCdUntil = now + (role === 'bomber' ? 0 : MZ_ULT_MS) + MZ_ULT_COOLDOWN;
     if (p.id === mpNet.myId) { ultUntil = p.ultUntil; ultCdUntil = p.ultCdUntil; ultPulseAge = 999; }
     if (role === 'rambo') { p.ammo = WEAPONS[p.weapon].maxAmmo; p.reloadT = 0; p.cd = 0; playPowerUp(); mzSfxPush('pow'); }
     else if (role === 'bomber') { p.salvo = { left: 10, t: 0 }; playSurge(); mzSfxPush('surge'); }
@@ -5464,7 +5464,7 @@ function mzUltUpdate(dt) {
             p.salvo.t -= dt;
             while (p.salvo.t <= 0 && p.salvo.left > 0) {
                 const r = m.cur;
-                m.bombs.push({ sx: p.x, sy: p.y, tx: r.bx + 35 + Math.random() * (r.bw - 70), ty: r.by + 35 + Math.random() * (r.bh - 70), x: p.x, y: p.y, t: 0, flight: 24 + Math.floor(Math.random() * 10) });
+                m.bombs.push({ sx: p.x, sy: p.y, tx: r.bx + 35 + Math.random() * (r.bw - 70), ty: r.by + 35 + Math.random() * (r.bh - 70), x: p.x, y: p.y, t: 0, flight: 24 + Math.floor(Math.random() * 10), fuse: 45, stuck: false, stickTo: null, ox: 0, oy: 0 });
                 p.salvo.left--; p.salvo.t += 3.3;
             }
             if (!p.salvo.left) p.salvo = null;
@@ -5480,8 +5480,37 @@ function mzUltUpdate(dt) {
         }
     }
     m.bombs = m.bombs.filter(b => {
-        b.t += dt; const k = Math.min(1, b.t / b.flight); b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k;
-        if (k >= 1) { mzBlast(b.x, b.y, 65, GRENADE_DMG, GRENADE_DMG * 0.5, '#fa0'); return false; }
+        if (!b.stuck) {
+            b.t += dt;
+            const k = Math.min(1, b.t / b.flight);
+            b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k;
+            if (k >= 1) {
+                b.stuck = true;
+                // Stick to a nearby enemy on landing if within range
+                for (const e of m.en) {
+                    if (!(e.spawnT > 0) && Math.hypot(e.x - b.x, e.y - b.y) <= e.r + 22) {
+                        b.stickTo = e; b.ox = (b.x - e.x) * 0.45; b.oy = (b.y - e.y) * 0.45; break;
+                    }
+                }
+            }
+            return true;
+        }
+        // Already landed: latch onto any enemy stepping over it, or follow attached enemy
+        if (b.stickTo) {
+            if (m.en.includes(b.stickTo)) { b.x = b.stickTo.x + b.ox; b.y = b.stickTo.y + b.oy; }
+            else b.stickTo = null;
+        } else {
+            for (const e of m.en) {
+                if (!(e.spawnT > 0) && Math.hypot(e.x - b.x, e.y - b.y) <= e.r + 14) {
+                    b.stickTo = e; b.ox = (b.x - e.x) * 0.45; b.oy = (b.y - e.y) * 0.45; break;
+                }
+            }
+        }
+        b.fuse -= dt;
+        if (b.fuse <= 0) {
+            mzBlast(b.x, b.y, Math.round(65 * 1.4), GRENADE_DMG, GRENADE_DMG * 0.5, '#fa0');
+            return false;
+        }
         return true;
     });
 }
@@ -6402,7 +6431,7 @@ function mzDraw() {
         ctx.globalAlpha = alpha; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2; ctx.stroke();
         ctx.restore();
     }
-    for (const b of m.bombs) { const lift = Math.sin(Math.PI * Math.min(1, b.t / b.flight)) * 26; ctx.fillStyle = '#e8890c'; ctx.strokeStyle = '#2a1500'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y - lift, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+    for (const b of m.bombs) { const lift = b.stuck ? 0 : Math.sin(Math.PI * Math.min(1, b.t / b.flight)) * 26; if (b.stuck) { const bl = Math.floor(nowM / 110) % 2; ctx.strokeStyle = bl ? 'rgba(134,239,172,0.75)' : 'rgba(251,146,60,0.65)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = bl ? '#86efac' : '#f97316'; } else { ctx.fillStyle = '#e8890c'; } ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y - lift, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     const allGrens = mpNet.isGuest ? (m.grensVis || []) : m.players.filter(pl => pl.gren).map(pl => pl.gren);
     for (const g of allGrens) { const lift = g.t < 30 ? Math.sin(Math.PI * g.t / 30) * 26 : 0; ctx.fillStyle = Math.floor(Date.now() / 150) % 2 ? '#8f8' : '#4a4'; ctx.strokeStyle = '#121'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.x, g.y - lift, 6, 0, 7); ctx.fill(); ctx.stroke(); }
     for (const b of m.eb) {
